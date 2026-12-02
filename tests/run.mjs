@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { ffmpegPath, ffprobePath } from '../scripts/lib.mjs';
 import { sentences, keepRanges, parseCuts } from '../scripts/footage.mjs';
 import { buildTrack } from '../scripts/faces.mjs';
@@ -31,6 +32,7 @@ const mcpCheck = (env = {}) => {
     const want = { instructions: true, guide: true, guideRiso: true, guideBad: true, newReel: true, newAgain: true, newBadSlug: true, edit: true, editBadJson: true,
       crlf: true, read: true, del: true, refused: 10, readOutside: true, delScript: true, assetPng: true, assetText: true, assetEnvAsPng: true, assetHttp: true,
       seriesPath: true, voice: true, check: true, blocked: true, lock: true, busy: true, stop: true, unlocked: true, list: true, options: true,
+      annotated: true, readOnly: 'guide,list_reels,options,read_file,series_status,wait', destructive: 'delete_file,stop,write_file',
       showUi: true, noVideo: true, showPlayer: true, view: true, parts: true, videoRefused: 5, frames: true,
       install: true, installAgain: true, backup: true, uninstall: true, badJson: true };
     const problems = Object.entries(want).filter(([k, v]) => j[k] !== v).map(([k, v]) => `${k}: ${j[k]} (wanted ${v})`);
@@ -155,6 +157,25 @@ const cases = [
     }
     if (fs.readdirSync(path.resolve('reels')).some(d => d.startsWith('zz-player-test-'))) problems.push('the test reel was left behind');
     return { ok: !problems.length, detail: problems.join('\n  ') };
+  }],
+  ['registry: server.json lists each .mcpb of a release with its hash, and refuses files of another version', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'reelkit-registry-')), out = path.join(d, 'server.json');
+    const problems = [];
+    try {
+      fs.writeFileSync(path.join(d, 'reelkit-9.8.7-mac-arm64.mcpb'), 'mac');
+      fs.writeFileSync(path.join(d, 'reelkit-9.8.7-windows-x64.mcpb'), 'win');
+      const r = node('scripts/registry-json.mjs', ['v9.8.7', d, '--out', out]);
+      if (r.status !== 0) return { ok: false, detail: r.out };
+      const j = JSON.parse(fs.readFileSync(out, 'utf8'));
+      if (j.name !== 'io.github.nathanaelhub/reelkit' || j.version !== '9.8.7' || !(j.description.length <= 100)) problems.push(`name ${j.name}, version ${j.version}, description ${j.description.length} characters`);
+      const want = ['mac', 'win'].map(t => createHash('sha256').update(t).digest('hex'));
+      if (JSON.stringify(j.packages.map(p => p.fileSha256)) !== JSON.stringify(want)) problems.push('hashes don\'t match the files');
+      if (!j.packages.every(p => p.registryType === 'mcpb' && p.identifier.startsWith('https://github.com/nathanaelhub/reelkit/releases/download/v9.8.7/reelkit-9.8.7-'))) problems.push(`identifiers: ${j.packages.map(p => p.identifier).join(' ')}`);
+      fs.writeFileSync(path.join(d, 'reelkit-1.0.0-mac-arm64.mcpb'), 'old');
+      if (node('scripts/registry-json.mjs', ['v9.8.7', d, '--out', out]).status === 0) problems.push('another version\'s file was accepted');
+      if (node('scripts/registry-json.mjs', ['9.8.7', d, '--out', out]).status === 0) problems.push('a tag without v was accepted');
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    return { ok: !problems.length, detail: problems.join('\n') };
   }],
   ['ship: short caption lines, platform checks, and a cover + post + captions from a render', () => {
     const problems = [];

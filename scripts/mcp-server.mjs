@@ -348,7 +348,14 @@ Before making or changing a reel, call guide (no topic) and follow it: it is how
 Slow steps (voice, check, render, ship) return a job: call wait with it until it is done. Look at every picture a result contains: they are how you see your work.
 Finished videos stay in the person's reelkit folder (${HOME_DIR}, in out/); show plays one in the chat (or opens it) for them.`,
 });
-const reg = (name, title, description, shape, fn) => server.registerTool(name, { title, description, inputSchema: shape }, tool(fn));
+// Hints for hosts (what to ask permission for) and directories. read-only: changes nothing; destructive: can replace or
+// remove the person's work or stop a job; open-world: may reach the internet (downloads, links, voice services).
+const READ_ONLY = ['guide', 'options', 'list_reels', 'read_file', 'series_status', 'wait'];
+const DESTRUCTIVE = ['write_file', 'delete_file', 'stop'];
+const OPEN_WORLD = ['setup', 'add_asset', 'add_footage', 'run'];
+const annotationsFor = (name, title) => ({ title, readOnlyHint: READ_ONLY.includes(name), destructiveHint: DESTRUCTIVE.includes(name),
+  idempotentHint: READ_ONLY.includes(name), openWorldHint: OPEN_WORLD.includes(name) });
+const reg = (name, title, description, shape, fn) => server.registerTool(name, { title, description, inputSchema: shape, annotations: annotationsFor(name, title) }, tool(fn));
 
 reg('guide', 'How to make a reel', 'How to make a good reel with these tools: the full method (default), or one topic. Read it before making a reel.', {
   topic: z.string().optional().describe('make-reel (default), script, scenes, style, feedback, languages, series, score, transitions, or style:<pack> (e.g. style:riso)'),
@@ -567,6 +574,7 @@ registerAppTool(server, 'show', {
   title: 'Show the video',
   description: 'Show a reel\'s newest video to the person: it plays in the chat in apps that can show it, or opens in this computer\'s video player (open: true does that too). With at, it returns frames from it (seconds) as pictures for you to look at instead.',
   inputSchema: { reel: z.string(), at: z.array(z.number()).max(6).optional(), open: z.boolean().optional().describe('also open the full-quality file in the computer\'s video player') },
+  annotations: annotationsFor('show', 'Show the video'),
   _meta: { ui: { resourceUri: PLAYER } },
 }, tool(async ({ reel, at, open }) => {
   reelPath(reel);

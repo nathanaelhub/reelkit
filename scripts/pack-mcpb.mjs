@@ -13,6 +13,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { ROOT, readJSON, writeJSON, parseArgs } from './lib.mjs';
+import { DESCRIPTION } from './listing.mjs';
 
 const args = parseArgs();
 const pkg = readJSON(path.join(ROOT, 'package.json'));
@@ -94,7 +95,7 @@ writeJSON(path.join(STAGE, 'manifest.json'), {
   name: 'reelkit',
   display_name: 'reelkit',
   version: pkg.version,
-  description: 'Make short vertical videos (reels, TikToks, Shorts) from a sentence: voiced, captioned, animated and scored, on your computer.',
+  description: DESCRIPTION,
   long_description: 'reelkit gives Claude the tools to make a reel: it writes the script and the scenes, voices it, looks at contact sheets of its own work, renders, and plays the result in the chat. Everything runs on your computer; reels are saved in the folder you choose. The first reel downloads a headless browser and a free voice (about 300 MB, once).',
   author: { name: 'reelkit contributors', url: 'https://github.com/nathanaelhub/reelkit' },
   homepage: 'https://github.com/nathanaelhub/reelkit',

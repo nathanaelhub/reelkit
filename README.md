@@ -86,7 +86,7 @@ Choose **A series** in the studio, paste an article, your notes or a link, pick 
 
 ### From Claude Desktop or another AI app
 
-**Claude Desktop, no terminal:** download `reelkit-…-mac-arm64.mcpb` (Apple-silicon Mac) or `reelkit-…-windows-x64.mcpb` from the [latest release](https://github.com/nathanaelhub/reelkit/releases/latest) and double-click it. Claude asks where to save your reels (`Documents/reelkit` by default) and installs it. Everything it needs comes inside, including its own Node; the first reel downloads a headless browser and a free voice (about 300 MB, once).
+**Claude Desktop, no terminal:** download `reelkit-…-mac-arm64.mcpb` (Apple-silicon Mac) or `reelkit-…-windows-x64.mcpb` from the [latest release](https://github.com/nathanaelhub/reelkit/releases/latest) and double-click it. Claude asks where to save your reels (`Documents/reelkit` by default) and installs it. Everything it needs comes inside, including its own Node; the first reel downloads a headless browser and a free voice (about 300 MB, once). reelkit is also listed on the official [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.nathanaelhub/reelkit) as `io.github.nathanaelhub/reelkit`, so apps and directories that read the registry can offer it too.
 
 **Cursor, Claude Code, or an Intel Mac:** from your reelkit folder,
 
@@ -274,7 +274,9 @@ Read their `reel.html` and `score.js` to see everything the kit can do.
 - [x] An MCP server: make reels from Claude Desktop, Cursor and other AI apps
 - [x] A video player inside the chat (MCP Apps)
 - [x] A one-click Claude Desktop extension (.mcpb), for Apple-silicon Macs and Windows
+- [x] Listed on the official MCP Registry, from each release
 - [ ] An Intel Mac build of the extension, and signing it
+- [ ] A Claude plugin for Anthropic's directory (it no longer takes .mcpb extensions; a plugin needs reelkit on npm)
 
 Ideas and PRs welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 

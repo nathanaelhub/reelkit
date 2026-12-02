@@ -23,6 +23,10 @@ setup, and you don't pay for a second agent.
 - ElevenLabs or OpenAI voices: paste a key in the extension's settings; Claude keeps it in your system keychain.
 - Claude says the extension isn't verified because it isn't signed yet. It's built by this repo's release workflow
   from the tagged source (`.github/workflows/release.yml`, `scripts/pack-mcpb.mjs`).
+- The same files are listed on the official [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.nathanaelhub/reelkit)
+  as `io.github.nathanaelhub/reelkit`, with each file's SHA-256 (apps check it before installing). After the release
+  workflow attaches them, `.github/workflows/registry.yml` downloads them from the release, writes the entry with
+  `scripts/registry-json.mjs` and publishes it, signing in with GitHub's OIDC token.
 
 ### Other apps, or from a clone
 
@@ -49,6 +53,10 @@ Quit the app fully and open it again. Then ask it something like:
 - If you move the reelkit folder or reinstall Node, run `install` again. `npm run doctor` tells you when that's needed.
 
 ## The tools
+
+Each tool tells the app what kind it is, so the app can decide what to ask you about: `guide`, `options`, `list_reels`,
+`read_file`, `series_status` and `wait` only read; `write_file`, `delete_file` and `stop` can replace or remove work;
+`setup`, `add_asset`, `add_footage` and `run` may reach the internet (downloads, links, voice services).
 
 | Tool | What it does |
 |---|---|

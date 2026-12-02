@@ -1,0 +1,45 @@
+name: registry
+# Lists each release on the official MCP Registry (registry.modelcontextprotocol.io) as io.github.nathanaelhub/reelkit,
+# once the release workflow has attached its .mcpb files. The hashes come from the files as hosted on the release.
+# Signs in with GitHub's OIDC token: no stored secret.
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: release tag to list (e.g. v0.14.0)
+        required: true
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: which release
+        id: tag
+        run: |
+          # a release run's head_branch is its tag; a hand-started release run's is a branch, so take the newest release
+          run_ref="${{ github.event.workflow_run.head_branch }}"
+          if [ -n "${{ inputs.tag }}" ]; then tag="${{ inputs.tag }}"
+          elif [[ "$run_ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then tag="$run_ref"
+          else tag="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: gh release download "${{ steps.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" -p '*.mcpb' -D release
+      - run: node scripts/registry-json.mjs "${{ steps.tag.outputs.tag }}" release
+      - run: packaging/registry/get-mcp-publisher.sh
+      - run: ./mcp-publisher validate server.json
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish server.json
