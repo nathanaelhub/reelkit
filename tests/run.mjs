@@ -352,7 +352,7 @@ const cases = [
     const words = tl.scenes.flatMap(s => s.words), problems = [];
     if (tl.voice !== 'kokoro') problems.push(`voice ${tl.voice}`);
     if ((v.out.match(/aligned timing/g) || []).length !== 2) problems.push('both scenes should be aligned by Whisper');
-    if (words.map(w => w.w).join(' ') !== 'In 1776, reelkit cost $1,200. Welcome to Saba.') problems.push(`captions "${words.map(w => w.w).join(' ')}"`);
+    if (words.map(w => w.w).join(' ') !== 'In 1776, reelkit cost $1,200. Welcome to Kaleta.') problems.push(`captions "${words.map(w => w.w).join(' ')}"`);
     if (!words.every((w, i) => w.end > w.start && (i === 0 || w.start >= words[i - 1].start))) problems.push('word times not ordered');
     // "1776" is spoken as four words, so it must take far longer than a short word
     const yr = words[1], inW = words[0];
@@ -505,7 +505,7 @@ const cases = [
   ['depth: npm run depth makes a map the size of the photo', () => {
     const fx = path.resolve('tests/fixtures/depth'), as = path.join(fx, 'assets'), photo = path.join(as, 'scene.png'), map = path.join(as, 'scene.depth.png');
     fs.mkdirSync(as, { recursive: true });
-    // a floor that gets nearer towards the bottom, with a box standing on it
+    // a floor that gets nearer towards the foot of the frame, with a box standing on it
     spawnSync(ffmpegPath(), ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'gradients=s=640x480:c0=0x87ceeb:c1=0x2e8b57:x0=0:y0=0:x1=0:y1=480,drawbox=x=260:y=220:w=120:h=160:color=0x8b4513:t=fill', '-frames:v', '1', photo]);
     fs.rmSync(map, { force: true });
     const html = path.join(fx, 'reel.html'), orig = fs.readFileSync(html, 'utf8');
@@ -564,7 +564,7 @@ const cases = [
     const tl = JSON.parse(fs.readFileSync(path.join(fx, 'timeline.json'), 'utf8'));
     if (tl.width !== 1920 || tl.height !== 1080) problems.push(`timeline ${tl.width}x${tl.height}`);
     const words = tl.scenes[0].words.map(w => w.w).join(' ');
-    if (words !== 'Welcome to Saba today.') problems.push(`words "${words}"`);
+    if (words !== 'Welcome to Kaleta today.') problems.push(`words "${words}"`);
     const c = node('scripts/check.mjs', [fx]);
     if (c.status !== 0) problems.push('check failed:\n' + c.out);
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reelkit-test-')), out = path.join(tmp, 'w.mp4');
@@ -585,7 +585,7 @@ const cases = [
     const r = node('scripts/voice.mjs', [fx, '--provider', 'none']);
     if (r.status !== 0) return { ok: false, detail: r.out };
     const sc = JSON.parse(fs.readFileSync(path.join(fx, 'timeline.json'), 'utf8')).scenes[0];
-    const got = sc.words.map(w => w.w).join(' '), want = 'Welcome to Saba. Visit sabanrealty.com.';
+    const got = sc.words.map(w => w.w).join(' '), want = 'Welcome to Kaleta. Visit example.com.';
     const ordered = sc.words.every((w, i) => w.end > w.start && (i === 0 || w.start >= sc.words[i - 1].end - 1e-6));
     // 9 spoken words take longer than the 5 written ones would: the last word must end late in the clip
     const lastEnd = sc.words[sc.words.length - 1].end;
