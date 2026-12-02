@@ -95,7 +95,7 @@ export function draftPost(script, timeline) {
 }
 
 // ---------- cover and safe zones ----------
-// Approximate areas the apps draw over (buttons on the right, name and caption at the bottom, header at the top),
+// Approximate areas the apps draw over (buttons on the right, name and caption along the foot, header at the top),
 // as fractions of a 9:16 frame; the union of Instagram, TikTok and Shorts, so inside the clear area is safe on all.
 export const UI_ZONES = { top: 0.11, bottom: 0.2, right: 0.13 };
 async function cover(dir, t, outDir) {

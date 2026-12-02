@@ -117,7 +117,7 @@ button.quiet:hover { color: var(--ink); }
 .sheets { display: flex; gap: 10px; flex-wrap: wrap; }
 .sheets a img { height: 180px; border-radius: 4px; display: block; border: 1px solid var(--rule); }
 
-/* ---------- log: a strip of film along the bottom ---------- */
+/* ---------- log: a strip of film along the foot ---------- */
 .log { position: fixed; left: 0; right: 0; bottom: 0; height: 200px; background: var(--film); color: #dfe5ec; display: flex; flex-direction: column;
   border-top: 6px solid var(--film-2); z-index: 10; }
 .log-head { display: flex; justify-content: space-between; align-items: center; padding: 6px clamp(16px, 4vw, 48px); font-size: 13px; color: var(--sprocket); }
