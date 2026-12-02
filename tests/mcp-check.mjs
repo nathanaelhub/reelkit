@@ -34,6 +34,11 @@ try {
   await client.connect(transport);
   out.instructions = /call guide/.test(client.getInstructions() || '');
   out.tools = (await client.listTools()).tools.map(t => t.name).sort().join(',');
+  // hints for hosts and directories: every tool has them, and only the tools that change nothing say read-only
+  const listed = (await client.listTools()).tools;
+  out.annotated = listed.every(t => t.annotations && typeof t.annotations.readOnlyHint === 'boolean' && typeof t.annotations.destructiveHint === 'boolean');
+  out.readOnly = listed.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort().join(',');
+  out.destructive = listed.filter(t => t.annotations?.destructiveHint).map(t => t.name).sort().join(',');
   out.guide = txt(await call('guide')).includes('run with that step');
   out.guideRiso = txt(await call('guide', { topic: 'style:riso' })).length > 200;
   out.guideBad = !!(await call('guide', { topic: 'nope' })).isError;

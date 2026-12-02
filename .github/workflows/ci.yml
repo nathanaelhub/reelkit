@@ -21,6 +21,15 @@ jobs:
           key: models-kokoro-int8-v1_0-whisper-base-q8-depth-v2-small-blazeface-birefnet
       - run: npm run doctor -- --fix || true
       - run: npm test
+      - name: MCP Registry entry validates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          mkdir -p dist/fake && echo x > "dist/fake/reelkit-$v-mac-arm64.mcpb" && echo y > "dist/fake/reelkit-$v-windows-x64.mcpb"
+          node scripts/registry-json.mjs "v$v" dist/fake --out dist/server.json
+          packaging/registry/get-mcp-publisher.sh
+          ./mcp-publisher validate dist/server.json
   platforms:
     strategy:
       fail-fast: false
