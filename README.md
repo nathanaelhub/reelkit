@@ -210,7 +210,7 @@ reel.html (scenes + data-anim) ────────────────�
 - `engine/kit.js`, `engine/kit.css`: the motion runtime and visual vocabulary (themes, headlines, cards, stamps, chips, phone and window mockups, word-by-word captions, depth photos).
 - `engine/score-kit.js`: moods, instruments and sound effects for score.js.
 - `scripts/`: `voice`, `score`, `depth`, `footage`, `faces`, `check`, `render`, `preview`, `ref`, `clip`, `doctor`.
-- `.claude/skills/make-reel/`: the instructions the agent follows, with guides for scripting, scenes, style and feedback.
+- `.claude/skills/make-reel/`: the instructions the agent follows, with guides for scripting, scenes, style, feedback, casting voices and the final polish pass.
 
 ## Commands (if you want to drive it yourself)
 

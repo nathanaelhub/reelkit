@@ -5,7 +5,9 @@ This repo turns a one-line idea into a finished video. When the user asks for a 
 - `.claude/skills/make-reel/guides/script.md`: how to write the script
 - `.claude/skills/make-reel/guides/scenes.md`: the full kit reference (animations, timing, depth photos, transitions)
 - `.claude/skills/make-reel/guides/style.md`: the default look
-- `.claude/skills/make-reel/guides/feedback.md`: how to handle notes
+- `.claude/skills/make-reel/guides/feedback.md`: how to handle notes, and the Feedback log kept in a taste
+- `.claude/skills/make-reel/guides/voices.md`: casting voices for a set of reels, names, licences
+- `.claude/skills/make-reel/guides/polish.md`: the polish pass before handing over (hook, captions, review loop)
 
 Ground rules:
 - Run everything from the repo root with the npm scripts (`npm run doctor`, `new`, `voice`, `score`, `check`, `render`).

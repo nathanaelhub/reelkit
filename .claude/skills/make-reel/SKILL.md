@@ -23,7 +23,7 @@ A reel without a reference comes out generic. If the user gives reference links 
 2. Open every `refs/*.sheet.jpg` with the Read tool and look. Then fill in the Notes section of `taste/<taste>/taste.md`: pacing, captions and type, colour, motion, sound, do, don't. Be specific ("white condensed caps, two words at a time, bottom third"), not generic ("modern, clean").
 3. Set `"taste": "<taste>"` in `script.json`.
 
-If a taste already exists for this brand, read its `taste.md` and look at its sheets before writing anything. If the user wants a polished look and there is no taste, ask once for 3 to 5 reels they like before building.
+If a taste already exists for this brand, read its `taste.md` (its `## Rules` and `## Feedback log` first: they are the client's standing notes) and look at its sheets before writing anything. If the user wants a polished look and there is no taste, ask once for 3 to 5 reels they like before building.
 
 Inspired by, never copied: never reuse a reference's footage, music, wording, logos or exact layouts.
 
@@ -61,6 +61,8 @@ This makes `voice.mp3` and `timeline.json` (scene start/end + every word's times
 - **The user's own voice:** saved voices are listed by `npm run my-voice -- list` (recorded in the studio, or added with `npm run my-voice -- add <file> --mine`). If they give a new recording of themselves, add it that way first, then use `"voice": { "provider": "chatterbox", "chatterbox": { "reference": "voices/<file>", "exaggeration": 0.5 } }`. The first run downloads about 1.5 GB; each line takes a few seconds on CPU. Only clone a voice the user says is theirs or that they have permission to use; refuse to imitate a public figure or anyone else. Raise `exaggeration` (to ~0.7) for livelier delivery.
 - Kokoro (`"voice": { "provider": "kokoro", "kokoro": { "voice": "am_michael" } }`) says numbers, money, years and compound words itself, but stops with "Kokoro doesn't know how to say: …" for words outside its dictionary (names, brands). Add each one to `"pronounce"` as a respelling from ordinary words (`"Zylqorb": "zil corb"`) or a phoneme (`{ "cmu": "Z IH1 L K AO0 R B" }` / `{ "ipa": "…" }`), then re-run. English voices: `af_heart af_bella af_nicole af_sarah af_nova am_michael am_adam am_eric am_liam am_onyx am_puck bf_emma bf_isabella bm_george bm_daniel bm_lewis` (a = American, b = British, f/m).
 
+Making several reels at once, picking a voice for a client, or fixing a name the voice says wrong: read `.claude/skills/make-reel/guides/voices.md` before voicing (one narrator per reel in a set, auditioned by ear, names tested per voice, and the licence checked before anything is published).
+
 ## 3b · Score it
 
 `reels/<slug>/score.js` is the music and sound design, written in code (`npm run new` scaffolds one; `engine/score-kit.js` documents the kit). Render runs it automatically.
@@ -95,6 +97,8 @@ Rules that matter most:
 
 After the render, extract 3–4 frames from the MP4 (`ffmpeg -ss <t> -i out/<slug>.mp4 -frames:v 1 f.jpg`) at transitions and word-synced hits and look at them, so you know the MP4 matches what the check showed.
 
+Then read `.claude/skills/make-reel/guides/polish.md` and do the polish pass: the hook in frame 1, captions that read on any background, something changing every 2–3 s, and at least one fix round on enlarged frames. Render again after the fixes.
+
 Then `npm run ship -- <slug>`: it writes `out/<slug>.ship/` with a cover (`--cover @word` to choose the frame), `safe-zones.jpg` (look at it: no headline, face or key number should sit in the shaded app areas; move it and re-render if one does), captions.srt/.vtt, a draft `post.txt` and platform checks. Put sources in script.json `"credits": ["Photo: …", "Facts: …"]` so the draft post credits them. Fix any ✗ in checks.txt.
 
 Hand over: the MP4 path, its length, the voice used, the ship folder, and one line on anything you'd still improve. If the user is on their own machine, mention `npm run preview -- <slug>` to watch it with audio in the browser.
@@ -120,7 +124,7 @@ When asked to "make the series in series/<name>" (or the studio says so), `serie
 
 ## 7 · Feedback loop
 
-Read `.claude/skills/make-reel/guides/feedback.md`. The user will say things like "feels off", "hook is weak", "scene 4 drags", "make the stamp bigger". Map each note to the smallest change:
+Read `.claude/skills/make-reel/guides/feedback.md`. If the reel has a taste, add the notes to its Feedback log in the client's own words, and promote repeated ones to Rules (feedback.md shows how). The user will say things like "feels off", "hook is weak", "scene 4 drags", "make the stamp bigger". Map each note to the smallest change:
 - Wording, pacing, a scene too long/short → edit `script.json`, then `npm run voice` (only changed scenes re-voice). Word timestamps move, but `@word` references follow automatically.
 - Look, layout, motion, timing of a beat → edit `reel.html` only. No re-voice.
 - Then check → look at the sheets → render. Say what you changed in one or two lines.
