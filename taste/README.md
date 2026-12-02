@@ -23,3 +23,14 @@ elsewhere). `npm run check` then warns when the reel is much slower than the ref
 contact sheets next to the reel's, so the comparison happens before rendering.
 
 Inspired by, never copied: don't reuse their footage, music, wording, logos or exact layouts.
+
+## Feedback log and rules
+
+A client's notes belong in the same `taste.md`, so they are read every time a reel is made for them:
+
+- `## Rules`: what always applies, written as instructions ("captions on a dark plate"). A note becomes a rule once it
+  comes up twice or the client states it as one. When a rule changes, fix the older notes it contradicts.
+- `## Feedback log`: dated entries, newest first, one per reel, in the client's own words.
+
+Agents read both before scripting a reel with this taste. `npm run ref` rebuilds only the measured block, so these
+sections are kept. The format and an example are in `.claude/skills/make-reel/guides/feedback.md`.
