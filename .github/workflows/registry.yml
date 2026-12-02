@@ -31,9 +31,8 @@ jobs:
           elif [[ "$run_ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then tag="$run_ref"
           else tag="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')"; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      # the tools come from the default branch (an older tag may predate them); the tag only picks the release files
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.tag.outputs.tag }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
