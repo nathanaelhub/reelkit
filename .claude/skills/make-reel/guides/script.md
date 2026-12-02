@@ -46,7 +46,7 @@ A reel script is spoken language for a thumb that wants to keep scrolling. It is
 }
 ```
 
-Names the voice gets wrong: add `"pronounce": { "Saba": "Sayba", "sabanrealty.com": "Saban Realty dot com" }` to script.json. When a respelling isn't reliable, give a phoneme: `"Saba": { "cmu": "S EY1 B AH0" }` (or `"ipa"`). Phonemes need an ElevenLabs English model: set `voice.elevenlabs.model` to `eleven_turbo_v2` or `eleven_flash_v2`; other providers say the written word. The voice says the replacement; captions and `@word` targets keep the written word (use the written word in `@saba`). Check a doubtful name by listening, or by running speech-to-text on the clip.
+Names the voice gets wrong: add `"pronounce": { "Kaleta": "Ka lay ta", "example.com": "example dot com" }` to script.json. When a respelling isn't reliable, give a phoneme: `"Kaleta": { "cmu": "K AH0 L EY1 T AH0" }` (or `"ipa"`). Phonemes need an ElevenLabs English model: set `voice.elevenlabs.model` to `eleven_turbo_v2` or `eleven_flash_v2`; other providers say the written word. The voice says the replacement; captions and `@word` targets keep the written word (use the written word in `@kaleta`). Check a doubtful name by listening, or by running speech-to-text on the clip.
 
 Per-scene options: `pause` (silence after the line, default 0.2s, 0.8s on the last scene), `min` (minimum scene length, for a visual that needs time to land).
 
