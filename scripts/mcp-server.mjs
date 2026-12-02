@@ -191,6 +191,7 @@ function probeSize(f) {
 
 // ---------- the guide: the make-reel skill, with what changes in an AI app ----------
 const SKILL_DIR = path.join(ROOT, '.claude', 'skills', 'make-reel');
+const GUIDES = ['script', 'scenes', 'style', 'feedback', 'voices', 'polish']; // .claude/skills/make-reel/guides/<topic>.md
 const PREAMBLE = `# Making reels with reelkit's tools
 
 You are working through reelkit's MCP tools, not a terminal. The guide below was written for coding agents, so read it with these swaps:
@@ -200,7 +201,7 @@ You are working through reelkit's MCP tools, not a terminal. The guide below was
 - "Open every contact sheet with the Read tool" → run check returns the sheets as pictures. Look at every one, fix, check again.
 - After a render, run render returns a strip of frames; show with at: [seconds…] gives single frames from the video; show without at shows the video to the person (in apps that can, it plays right in the chat; otherwise it opens in the video player).
 - \`npm run footage\` → add_footage (its shot sheet comes back as a picture). Images, sound and the user's own music (name it music.mp3) → add_asset, from a link or a file on this computer. \`npm run translate\` → translate. \`npm run series -- new / status\` → new_series / series_status.
-- \`styles/<name>/rules.md\` → guide with topic "style:<name>". \`engine/score-kit.js\` → guide "score". The gl-transitions list → guide "transitions". The guides script.md, scenes.md, style.md, feedback.md → guide "script", "scenes", "style", "feedback".
+- \`styles/<name>/rules.md\` → guide with topic "style:<name>". \`engine/score-kit.js\` → guide "score". The gl-transitions list → guide "transitions". The guides script.md, scenes.md, style.md, feedback.md, voices.md, polish.md → guide "script", "scenes", "style", "feedback", "voices", "polish".
 - Not available here; skip them: taste references (\`npm run ref\`, refs/, taste/), \`npm run preview\` (use show), and recording a voice (the person does that in reelkit studio: npm start). If a step says to fetch a link, use your own web tools if you have them.
 - Renders started from here can't load anything from the internet: put every picture and sound in the reel with add_asset.
 - Don't ask the person to run commands; do the steps yourself, and tell them where the finished video is (show).
@@ -214,7 +215,7 @@ function guideText(topic = 'make-reel') {
   const t = String(topic || 'make-reel').trim().toLowerCase();
   const skill = fs.readFileSync(path.join(SKILL_DIR, 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '');
   if (t === 'make-reel' || t === 'skill') return PREAMBLE + '\n---\n\n' + skill;
-  if (['script', 'scenes', 'style', 'feedback'].includes(t)) return fs.readFileSync(path.join(SKILL_DIR, 'guides', `${t}.md`), 'utf8');
+  if (GUIDES.includes(t)) return fs.readFileSync(path.join(SKILL_DIR, 'guides', `${t}.md`), 'utf8');
   if (t === 'languages' || t === 'language') return section(skill, 'Another language') + `\n\nLanguages: ${Object.entries(LANGUAGES).map(([c, l]) => `${c} (${l.name})`).join(', ')}.`;
   if (t === 'series') return section(skill, 'Making a series');
   if (t.startsWith('style:')) {
@@ -232,7 +233,7 @@ function guideText(topic = 'make-reel') {
   if (t === 'transitions') {
     return import('./transitions.mjs').then(m => `gl: transitions (scenes.md explains how to use them): ${m.glTransitions().map(g => g.name).join(', ')}`);
   }
-  throw new Error(`no guide "${topic}". Topics: make-reel, script, scenes, style, feedback, languages, series, score, transitions, style:<pack>`);
+  throw new Error(`no guide "${topic}". Topics: make-reel, ${GUIDES.join(', ')}, languages, series, score, transitions, style:<pack>`);
 }
 
 // ---------- steps (jobs) ----------
@@ -358,7 +359,7 @@ const annotationsFor = (name, title) => ({ title, readOnlyHint: READ_ONLY.includ
 const reg = (name, title, description, shape, fn) => server.registerTool(name, { title, description, inputSchema: shape, annotations: annotationsFor(name, title) }, tool(fn));
 
 reg('guide', 'How to make a reel', 'How to make a good reel with these tools: the full method (default), or one topic. Read it before making a reel.', {
-  topic: z.string().optional().describe('make-reel (default), script, scenes, style, feedback, languages, series, score, transitions, or style:<pack> (e.g. style:riso)'),
+  topic: z.string().optional().describe(`make-reel (default), ${GUIDES.join(', ')}, languages, series, score, transitions, or style:<pack> (e.g. style:riso)`),
 }, async ({ topic }) => text(await guideText(topic)));
 
 reg('setup', 'Check setup', 'Check that reelkit has everything it needs (browser, voice models, ffmpeg). fix: true installs what is missing (downloads can take minutes: it returns a job).', {

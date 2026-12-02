@@ -60,7 +60,7 @@ Each tool tells the app what kind it is, so the app can decide what to ask you a
 
 | Tool | What it does |
 |---|---|
-| `guide` | How to make a good reel: reelkit's full method, or one topic (`script`, `scenes`, `style`, `feedback`, `languages`, `series`, `score`, `transitions`, `style:<pack>`). |
+| `guide` | How to make a good reel: reelkit's full method, or one topic (`script`, `scenes`, `style`, `feedback`, `voices`, `polish`, `languages`, `series`, `score`, `transitions`, `style:<pack>`). |
 | `setup` | Checks that everything is installed; `fix: true` installs what's missing. |
 | `options` | The style packs, languages, free voices, and any voices you've recorded. |
 | `list_reels` | Your reels, and how far along each one is. |

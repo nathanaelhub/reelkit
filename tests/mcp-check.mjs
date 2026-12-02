@@ -42,6 +42,10 @@ try {
   out.guide = txt(await call('guide')).includes('run with that step');
   out.guideRiso = txt(await call('guide', { topic: 'style:riso' })).length > 200;
   out.guideBad = !!(await call('guide', { topic: 'nope' })).isError;
+  // the casting and polish guides are served word for word (the .mcpb copies the whole make-reel folder)
+  const guideFile = t => fs.readFileSync(path.join(ROOT, '.claude', 'skills', 'make-reel', 'guides', `${t}.md`), 'utf8');
+  out.guideVoices = txt(await call('guide', { topic: 'voices' })) === guideFile('voices');
+  out.guidePolish = txt(await call('guide', { topic: 'polish' })) === guideFile('polish');
 
   const made = await call('new_reel', { slug, title: 'MCP test' });
   out.newReel = !made.isError && fs.existsSync(path.join(dir, 'script.json'));

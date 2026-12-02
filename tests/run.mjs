@@ -29,7 +29,7 @@ const mcpCheck = (env = {}) => {
     const r = node('tests/mcp-check.mjs', [], env);
     let j; try { j = JSON.parse(r.out.trim().split('\n').pop()); } catch { return { ok: false, detail: r.out }; }
     if (j.error) return { ok: false, detail: `${j.error}\n${JSON.stringify(j)}` };
-    const want = { instructions: true, guide: true, guideRiso: true, guideBad: true, newReel: true, newAgain: true, newBadSlug: true, edit: true, editBadJson: true,
+    const want = { instructions: true, guide: true, guideRiso: true, guideBad: true, guideVoices: true, guidePolish: true, newReel: true, newAgain: true, newBadSlug: true, edit: true, editBadJson: true,
       crlf: true, read: true, del: true, refused: 10, readOutside: true, delScript: true, assetPng: true, assetText: true, assetEnvAsPng: true, assetHttp: true,
       seriesPath: true, voice: true, check: true, blocked: true, lock: true, busy: true, stop: true, unlocked: true, list: true, options: true,
       annotated: true, readOnly: 'guide,list_reels,options,read_file,series_status,wait', destructive: 'delete_file,stop,write_file',
@@ -127,6 +127,17 @@ const cases = [
     if (j.makeBadLanguage !== 400 || j.translateNoAgent !== 400) problems.push(`make in an unknown language ${j.makeBadLanguage}, translate without an agent ${j.translateNoAgent} (wanted 400 and 400)`);
     if (fs.existsSync(path.resolve('reels/sky-blue-es'))) problems.push('translate without an agent left a copy behind');
     if (j.voiceMissing !== 404 || j.reelVoiceBad !== 400) problems.push(`unknown voice: delete ${j.voiceMissing}, use in a reel ${j.reelVoiceBad}`);
+    return { ok: !problems.length, detail: problems.join('\n  ') };
+  }],
+  ['guides: voices.md and polish.md exist, have content, and are listed where agents look for the guides', () => {
+    const dir = path.join('.claude', 'skills', 'make-reel'), problems = [];
+    const docs = ['AGENTS.md', path.join(dir, 'SKILL.md')].map(f => [f, fs.readFileSync(f, 'utf8')]);
+    for (const g of ['voices', 'polish']) {
+      const f = path.join(dir, 'guides', `${g}.md`), md = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+      if (!md.trim()) { problems.push(`${f} is missing or empty`); continue; }
+      if (!md.startsWith('# ')) problems.push(`${f} doesn't start with a title`);
+      for (const [doc, text] of docs) if (!text.includes(`guides/${g}.md`)) problems.push(`${doc} doesn't point to guides/${g}.md`);
+    }
     return { ok: !problems.length, detail: problems.join('\n  ') };
   }],
   ['mcp: an AI app can make a reel through the tools, only inside reel folders, one job per reel, offline renders, the in-chat player\'s video, and install merges configs', () => mcpCheck()],

@@ -1,6 +1,6 @@
 # reelkit
 
-This repo turns a one-line idea into a finished vertical reel (voice, score, animation, captions). When the user asks for a reel, short, TikTok or animated explainer, or gives feedback on one, follow the `make-reel` skill in `.claude/skills/make-reel/SKILL.md`.
+This repo turns a one-line idea into a finished vertical reel (voice, score, animation, captions). When the user asks for a reel, short, TikTok or animated explainer, or gives feedback on one, follow the `make-reel` skill in `.claude/skills/make-reel/SKILL.md` and the guides it points to (`guides/`: script, scenes, style, feedback, voices, polish).
 
 - Reels live in `reels/<slug>/` (script.json, reel.html, timeline.json, voice.mp3, assets/). Finished videos go to `out/`.
 - The engine is `engine/kit.js` + `engine/kit.css`; scripts are in `scripts/`. Change the engine only if the user asks for a new capability, and keep it deterministic (every frame a pure function of time).
