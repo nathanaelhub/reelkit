@@ -175,8 +175,8 @@ function speechBounds(wav, dur) {
 }
 
 // ---------- pronunciation: say a word one way, caption it another ----------
-// script.json "pronounce": { "Saba": "Sayba", "sabanrealty.com": "Saban Realty dot com" }
-// A value can be a respelling ("Sayba") or a phoneme: { "cmu": "S EY1 B AH0" } / { "ipa": "ˈseɪbə" }. Phonemes work on
+// script.json "pronounce": { "Kaleta": "Ka lay ta", "example.com": "example dot com" }
+// A value can be a respelling ("Ka lay ta") or a phoneme: { "cmu": "K AH0 L EY1 T AH0" } / { "ipa": "kəˈleɪtə" }. Phonemes work on
 // ElevenLabs' English models (eleven_turbo_v2, eleven_flash_v2) and on Kokoro (written into a per-reel lexicon);
 // other providers use the "say" respelling if there is one, else the written word.
 const lexiconEntries = [];

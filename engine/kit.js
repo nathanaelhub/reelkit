@@ -273,7 +273,7 @@
     const stage = document.getElementById('stage');
     if (!stage) throw new Error('No #stage element');
     stage.style.width = R.width + 'px'; stage.style.height = R.height + 'px';
-    if (R.width > R.height) stage.style.setProperty('--caption-y', (R.height - 230) + 'px'); // landscape: captions near the bottom
+    if (R.width > R.height) stage.style.setProperty('--caption-y', (R.height - 230) + 'px'); // landscape: captions near the lower edge
     if (tl.theme) stage.classList.add('theme-' + tl.theme);
     // a style pack (styles/<name>/) restyles the whole reel: script.json "style", or ?style= for a one-off render
     const style = params.get('style') || tl.style;
@@ -724,7 +724,7 @@
         if (hasText) {
           if (x < SAFE.l - 1 || x2 > SAFE.r + 1) out.push({ level: x < -2 || x2 > W + 2 ? 'error' : 'warn', scene: sc.id, el: describe(el), msg: `text ${x < -2 || x2 > W + 2 ? 'is cut off at' : 'too close to'} the side edge (x ${Math.round(x)}–${Math.round(x2)})` });
           if (y < SAFE.t - 1) out.push({ level: y < -2 ? 'error' : 'warn', scene: sc.id, el: describe(el), msg: `text in the top ${SAFE.t}px${tall ? ', where the app UI covers it' : ''} (y ${Math.round(y)})` });
-          if (y2 > SAFE.b + 1) out.push({ level: y2 > Hh + 2 ? 'error' : 'warn', scene: sc.id, el: describe(el), msg: `text in the bottom ${Hh - SAFE.b}px${tall ? ', where the app UI covers it' : ''} (bottom ${Math.round(y2)})` });
+          if (y2 > SAFE.b + 1) out.push({ level: y2 > Hh + 2 ? 'error' : 'warn', scene: sc.id, el: describe(el), msg: `text in the lowest ${Hh - SAFE.b}px${tall ? ', where the app UI covers it' : ''} (bottom ${Math.round(y2)})` });
           if (el.scrollWidth > el.clientWidth + 4 && cs.overflow !== 'visible') out.push({ level: 'error', scene: sc.id, el: describe(el), msg: 'text overflows its box' });
           const g = !el.closest('#captions') && capsOnGradient(el, cs, x, x2);
           if (g) out.push({ level: 'error', scene: sc.id, el: describe(el), msg: `all-caps centred text on a colour gradient (${g}…). It's the generic AI-video look: use a solid or textured background, sentence case, or an off-centre layout.` });

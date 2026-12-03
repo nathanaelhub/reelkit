@@ -1,3 +1,3 @@
 { "title": "Pronunciation fixture", "voice": { "provider": "none" }, "captions": true,
-  "pronounce": { "Saba": "Say ba", "sabanrealty.com": "Saban Realty dot com" },
-  "scenes": [ { "id": "one", "say": "Welcome to Saba. Visit sabanrealty.com." } ] }
+  "pronounce": { "Kaleta": "Ka lay ta", "example.com": "example dot com" },
+  "scenes": [ { "id": "one", "say": "Welcome to Kaleta. Visit example.com." } ] }

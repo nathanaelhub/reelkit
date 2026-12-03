@@ -239,7 +239,7 @@ async function kokoroOther(text, wav, { sid, speed, lang, extraLexicon }) {
   return said;
 }
 
-// Write a per-reel lexicon for phoneme pronunciations, so Kokoro says "Saba" exactly as given.
+// Write a per-reel lexicon for phoneme pronunciations, so Kokoro says a name like "Kaleta" exactly as given.
 export function writeExtraLexicon(file, entries) {
   const lines = entries.map(([word, phon]) => `${word.toLowerCase()} ${[...phon].join(' ')}`);
   fs.writeFileSync(file, lines.join('\n') + '\n');
