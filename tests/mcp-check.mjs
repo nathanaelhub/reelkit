@@ -50,6 +50,9 @@ try {
   const made = await call('new_reel', { slug, title: 'MCP test' });
   out.newReel = !made.isError && fs.existsSync(path.join(dir, 'script.json'));
   out.newAgain = !!(await call('new_reel', { slug, title: 'again' })).isError;
+  // highlights: a file that isn't a video is refused before any job starts, and so is a make with no such highlights
+  out.hlNotVideo = /isn't a video/.test(((await call('find_highlights', { source: path.resolve('package.json') })).content || [])[0]?.text || '');
+  out.hlMakeMissing = /no highlights called/.test(JSON.stringify(await (async () => { const r = await call('make_highlights', { name: 'zz-none', moments: [1] }); const id = (r.content?.[0]?.text.match(/job (\S+?)[,)]/) || [])[1]; return id ? call('wait', { job: id }) : r; })()));
   out.newBadSlug = !!(await call('new_reel', { slug: '_Bad Slug', title: 'x' })).isError;
 
   // files

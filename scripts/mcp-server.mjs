@@ -200,7 +200,7 @@ You are working through reelkit's MCP tools, not a terminal. The guide below was
 - \`npm run voice / check / render / score / ship / depth / cutout / clip -- <slug>\` → run with that step (options: style, from, to, cover). Long steps return a job: call wait with it until it's done.
 - "Open every contact sheet with the Read tool" → run check returns the sheets as pictures. Look at every one, fix, check again.
 - After a render, run render returns a strip of frames; show with at: [seconds…] gives single frames from the video; show without at shows the video to the person (in apps that can, it plays right in the chat; otherwise it opens in the video player).
-- \`npm run footage\` → add_footage (its shot sheet comes back as a picture). Images, sound and the user's own music (name it music.mp3) → add_asset, from a link or a file on this computer. \`npm run translate\` → translate. \`npm run series -- new / status\` → new_series / series_status.
+- \`npm run footage\` → add_footage (its shot sheet comes back as a picture). Images, sound and the user's own music (name it music.mp3) → add_asset, from a link or a file on this computer. \`npm run translate\` → translate. \`npm run series -- new / status\` → new_series / series_status. \`npm run highlights\` → find_highlights, then make_highlights with the moments the person picks.
 - \`styles/<name>/rules.md\` → guide with topic "style:<name>". \`engine/score-kit.js\` → guide "score". The gl-transitions list → guide "transitions". The guides script.md, scenes.md, style.md, feedback.md, voices.md, polish.md → guide "script", "scenes", "style", "feedback", "voices", "polish".
 - Not available here; skip them: taste references (\`npm run ref\`, refs/, taste/), \`npm run preview\` (use show), and recording a voice (the person does that in reelkit studio: npm start). If a step says to fetch a link, use your own web tools if you have them.
 - Renders started from here can't load anything from the internet: put every picture and sound in the reel with add_asset.
@@ -336,6 +336,12 @@ function finish(job) {
     const sheet = !fs.existsSync(OUT) ? null : newest(fs.readdirSync(OUT).filter(f => f.startsWith(`${reel}-footage-`) && f.endsWith('.png')).map(f => path.join(OUT, f)), started);
     const { imgs } = pictures(sheet ? [sheet] : []);
     return text(`✓ footage added to ${reel}.\n${tail(job, 60)}\n\nThe shot sheet is below: look for burned-in text (lower thirds, subtitles, logos) a vertical crop would cut.`, imgs);
+  }
+  if (kind === 'highlights') {
+    if (code !== 0) return failed(`highlights failed (exit ${code}).`);
+    const sheet = job.mcp.name && path.join(OUT, `${job.mcp.name}-highlights.png`);
+    const { imgs } = pictures(sheet && fs.existsSync(sheet) && fs.statSync(sheet).mtimeMs >= started - 1500 ? [sheet] : []);
+    return text(`${tail(job, 80)}\n\nThe contact sheet is below: a frame from each moment's peak. Read each moment's words and reasons, tell the person which you'd pick and why, and let them choose. Then make_highlights with their picks.`, imgs);
   }
   if (kind === 'setup') return text(`${tail(job, 80)}\n\n${code === 0 ? 'Everything reelkit needs is there.' : 'Something is missing (✗ above): call setup with fix: true to install it.'}`);
   if (kind === 'footage' && !fs.existsSync(OUT)) return failed(`footage failed (exit ${code}).`);
@@ -492,6 +498,27 @@ reg('add_footage', 'Add footage', 'Bring a video into a reel: a talk (interview,
   }
   const [cmd, a] = node('footage.mjs', [reel, src, ...(talk ? ['--talk'] : []), ...(name ? ['--name', String(name).replace(/[^a-zA-Z0-9-]+/g, '-')] : [])]);
   return follow(begin(`footage ${reel}`, cmd, a, { reel, kind: 'footage' }), FIRST_WAIT, extra);
+});
+
+reg('find_highlights', 'Find highlights', 'Find the moments worth a reel in a long recording on this computer (a stream, podcast, lecture): it hears every word and measures the loudness, then proposes moments of whole sentences with the reasons each ranked, and a contact sheet. Long recordings take a while (about 7 minutes per hour of recording on a recent laptop); a stopped scan resumes. Returns a job. Only for recordings the person may use.', {
+  source: z.string().describe('a video file on this computer'),
+  count: z.number().int().min(1).max(20).optional(), min: z.number().positive().optional().describe('shortest moment, seconds (20)'),
+  max: z.number().positive().optional().describe('longest moment, seconds (60)'), from: z.number().min(0).optional(), to: z.number().positive().optional(),
+  language: z.enum(Object.keys(LANGUAGES)).optional(), name: z.string().optional(),
+}, async ({ source, count, min, max, from, to, language, name }, extra) => {
+  const f = localFile(source);
+  if (sniff(head(f)).kind !== 'video') throw new Error(`${f} isn't a video file (MP4, MOV, WebM)`);
+  const nm = seriesName(name || path.basename(f).replace(/\.[^.]+$/, '')) || 'recording';
+  const opt = (k, v) => v == null ? [] : [`--${k}`, String(v)];
+  const [cmd, a] = node('highlights.mjs', [f, '--name', nm, ...opt('count', count), ...opt('min', min), ...opt('max', max), ...opt('from', from), ...opt('to', to), ...opt('language', language)]);
+  return follow(begin(`highlights ${nm}`, cmd, a, { kind: 'highlights', meta: { name: nm } }), FIRST_WAIT, extra);
+});
+
+reg('make_highlights', 'Make reels from highlights', 'Turn the moments the person picked (from find_highlights) into reels: each gets the moment\'s video and one talk scene per sentence with the pauses cut, ready for run voice. Returns a job.', {
+  name: z.string().describe('the highlights name find_highlights reported'), moments: z.array(z.number().int().min(1)).min(1), style: z.string().optional(),
+}, async ({ name, moments, style }, extra) => {
+  const [cmd, a] = node('highlights.mjs', ['make', seriesName(name), ...moments.map(String), ...(style ? ['--style', style] : [])]);
+  return follow(begin(`make highlights ${seriesName(name)}`, cmd, a, { kind: 'make-highlights' }), FIRST_WAIT, extra);
 });
 
 reg('run', 'Run a step', `Run one of reelkit's steps on a reel: ${STEPS.join(', ')}. voice makes the narration and word timings; check lints and returns contact sheets to look at; draft/render make the MP4; score renders score.js alone; ship makes the cover, captions and draft post (needs a full render); depth/cutout prepare photos; clip trims footage. Waits up to 20 s, then returns a job to wait on.`, {

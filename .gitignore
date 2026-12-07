@@ -51,3 +51,5 @@ tests/fixtures/kokoro-es/.voice-cache/
 dist/
 /server.json
 /mcp-publisher
+tests/fixtures/highlights/
+highlights/

@@ -17,7 +17,7 @@ export const REELS = path.join(HOME_DIR, 'reels');
 export const OUT = path.join(HOME_DIR, 'out');
 export const MODELS = path.join(HOME_DIR, 'models');
 // the top-level folders that live in your folder; everything else (engine/, styles/, scripts/) is the code's
-export const DATA_TOPS = ['reels', 'out', 'series', 'voices', 'taste', 'models'];
+export const DATA_TOPS = ['reels', 'out', 'series', 'voices', 'taste', 'models', 'highlights'];
 // a path for messages: relative to your folder
 export const shown = f => path.relative(HOME_DIR, f) || '.';
 // the URL path the page server (serve) answers for a file in either folder

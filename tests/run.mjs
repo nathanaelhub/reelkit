@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { ffmpegPath, ffprobePath } from '../scripts/lib.mjs';
 import { sentences, keepRanges, parseCuts } from '../scripts/footage.mjs';
+import { loudness, excitement, splitLong, rank } from '../scripts/highlights.mjs';
 import { buildTrack } from '../scripts/faces.mjs';
 import { captionLines, toSRT, checkVideo } from '../scripts/ship.mjs';
 import { numberToWords, prepareForKokoro, alignTokens, cmuToKokoro, kokoroInstalled, sherpaInstalled, inflect } from '../scripts/speech.mjs';
@@ -29,14 +30,14 @@ const mcpCheck = (env = {}) => {
     const r = node('tests/mcp-check.mjs', [], env);
     let j; try { j = JSON.parse(r.out.trim().split('\n').pop()); } catch { return { ok: false, detail: r.out }; }
     if (j.error) return { ok: false, detail: `${j.error}\n${JSON.stringify(j)}` };
-    const want = { instructions: true, guide: true, guideRiso: true, guideBad: true, guideVoices: true, guidePolish: true, newReel: true, newAgain: true, newBadSlug: true, edit: true, editBadJson: true,
+    const want = { instructions: true, guide: true, guideRiso: true, guideBad: true, guideVoices: true, guidePolish: true, newReel: true, newAgain: true, newBadSlug: true, hlNotVideo: true, hlMakeMissing: true, edit: true, editBadJson: true,
       crlf: true, read: true, del: true, refused: 10, readOutside: true, delScript: true, assetPng: true, assetText: true, assetEnvAsPng: true, assetHttp: true,
       seriesPath: true, voice: true, check: true, blocked: true, lock: true, busy: true, stop: true, unlocked: true, list: true, options: true,
       annotated: true, readOnly: 'guide,list_reels,options,read_file,series_status,wait', destructive: 'delete_file,stop,write_file',
       showUi: true, noVideo: true, showPlayer: true, view: true, parts: true, videoRefused: 5, frames: true,
       install: true, installAgain: true, backup: true, uninstall: true, badJson: true };
     const problems = Object.entries(want).filter(([k, v]) => j[k] !== v).map(([k, v]) => `${k}: ${j[k]} (wanted ${v})`);
-    if (j.tools.split(',').length !== 18) problems.push(`tools: ${j.tools}`);
+    if (j.tools.split(',').length !== 20) problems.push(`tools: ${j.tools}`);
     if (!(j.checkImages >= 1)) problems.push(`check returned ${j.checkImages} contact sheets as pictures`);
     if (fs.readdirSync(path.resolve('reels')).some(d => d.startsWith('zz-mcp-test-'))) problems.push('the test reel was left behind');
     return { ok: !problems.length, detail: problems.join('\n  ') };
@@ -340,6 +341,73 @@ const cases = [
     if (tl.voice !== 'footage') problems.push(`timeline voice ${tl.voice}`);
     if (!(tl.duration < dur - 0.8)) problems.push(`talk is ${tl.duration}s, source speech ${dur.toFixed(2)}s: the pause should be gone`);
     return { ok: !problems.length, detail: problems.join('\n  ') + '\n' + f.out };
+  }],
+
+  ['highlights: ranks the loud, lively stretch first, keeps moments apart and splits run-on sentences', () => {
+    const problems = [];
+    // a 2-minute recording: a sentence every 3 s, steady at -30 dB, with a shout from 60 to 65 s
+    const words = [];
+    for (let t = 0; t < 118; t += 3) ['so', 'this', 'is', 'fine.'].forEach((w, k) => words.push({ w: t >= 60 && t < 66 && k === 3 ? 'way!' : w, start: t + k * 0.6, end: t + k * 0.6 + 0.5 }));
+    const loud = Array.from({ length: 120 }, (_, t) => t >= 60 && t < 65 ? -12 : -30);
+    const cuts = [];
+    const top = rank({ words, loud, cuts }, { count: 3, min: 8, max: 15 });
+    if (top.length !== 3) problems.push(`${top.length} moments, wanted 3`);
+    if (!(top[0].start <= 61 && top[0].end >= 64)) problems.push(`best moment ${top[0].start}–${top[0].end} misses the shout at 60–65 s`);
+    if (!top[0].reasons.some(r => /loud moment/.test(r))) problems.push(`no loud reason: ${top[0].reasons}`);
+    if (!(top[0].score > top[1].score)) problems.push(`scores ${top.map(m => m.score)}`);
+    for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) if (top[i].start < top[j].end && top[j].start < top[i].end) problems.push(`moments ${i + 1} and ${j + 1} overlap`);
+    if (top.some(m => m.end - m.start < 8 || m.end - m.start > 15)) problems.push(`lengths ${top.map(m => m.duration)}`);
+    // a 30 s stream sentence with no full stops is split at its longest pauses
+    const run = Array.from({ length: 30 }, (_, k) => ({ w: 'go', start: k + (k >= 15 ? 0.5 : 0), end: k + 0.6 + (k >= 15 ? 0.5 : 0) }));
+    const parts = splitLong([run], { max: 12 });
+    if (!(parts.length >= 3 && parts.every(p => p.at(-1).end - p[0].start <= 12))) problems.push(`split: ${parts.map(p => (p.at(-1).end - p[0].start).toFixed(1))}`);
+    // loudness in dB per second, and each second judged against its neighbours
+    const dB = loudness(new Float32Array(32000).map((_, i) => i < 16000 ? 0.1 : 0));
+    if (!(Math.abs(dB[0] + 20) < 0.5 && dB[1] === -90)) problems.push(`loudness ${dB}`);
+    const x = excitement(loud);
+    if (!(x[62] >= 17 && x[10] === 0)) problems.push(`excitement ${x[62]} ${x[10]}`);
+    return { ok: !problems.length, detail: problems.join('\n  ') };
+  }],
+
+  ['highlights: scans a recording, resumes, and makes a picked moment into a reel that voices', () => {
+    if (!sherpaInstalled() || !kokoroInstalled()) return { ok: true, skip: 'Kokoro model not downloaded (npm run doctor -- --fix)' };
+    const fx = path.resolve('tests/fixtures/highlights'), home = path.join(fx, 'home'), problems = [];
+    fs.rmSync(fx, { recursive: true, force: true });
+    // a speaker: calm sentences, then an excited stretch that is mixed four times louder
+    const spk = path.join(fx, 'speaker'); fs.mkdirSync(spk, { recursive: true });
+    const calm = ['The weather was quiet this morning.', 'We walked down to the harbour slowly.', 'Nothing much happened for a while.', 'The boats sat still on the water.'];
+    const hype = ['No way, look at that!', 'It jumped right over the wall!', 'Let us go, that was insane!'];
+    const later = ['Then we went home for lunch.', 'The afternoon was calm again.', 'We read and had some tea.', 'That was the whole day really.'];
+    const scenes = [...calm, ...hype, ...later].map((say, i) => ({ id: `p${i}`, say, pause: 0.6 }));
+    fs.writeFileSync(path.join(spk, 'script.json'), JSON.stringify({ voice: { provider: 'kokoro' }, scenes }));
+    const v = node('scripts/voice.mjs', [spk]); if (v.status !== 0) return { ok: false, detail: v.out };
+    const tl = JSON.parse(fs.readFileSync(path.join(spk, 'timeline.json'), 'utf8'));
+    const hs = tl.scenes.find(s => s.id === `p${calm.length}`).start, he = tl.scenes.find(s => s.id === `p${calm.length + hype.length - 1}`).end;
+    const src = path.join(fx, 'recording.mp4');
+    spawnSync(ffmpegPath(), ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=gray:s=640x360:r=30:d=${tl.duration.toFixed(2)}`, '-i', path.join(spk, 'voice.mp3'),
+      '-filter_complex', `[1:a]volume=0.2,volume=enable='between(t,${hs.toFixed(2)},${he.toFixed(2)})':volume=4[a]`, '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-c:a', 'aac', '-shortest', src]);
+    // a separate home folder, sharing the code folder's models so nothing is downloaded again
+    fs.mkdirSync(home, { recursive: true });
+    fs.symlinkSync(path.resolve('models'), path.join(home, 'models'), process.platform === 'win32' ? 'junction' : 'dir');
+    const env = { REELKIT_HOME: home };
+    const a = node('scripts/highlights.mjs', [src, '--count', '2', '--min', '4', '--max', '12'], env);
+    if (a.status !== 0) return { ok: false, detail: a.out };
+    const h = JSON.parse(fs.readFileSync(path.join(home, 'highlights', 'recording', 'highlights.json'), 'utf8'));
+    const m1 = h.moments[0];
+    if (!(m1.start < he && m1.end > hs)) problems.push(`moment 1 is ${m1.start}–${m1.end}, the excited part ${hs.toFixed(1)}–${he.toFixed(1)}`);
+    if (!fs.existsSync(path.join(home, 'out', 'recording-highlights.png'))) problems.push('no contact sheet');
+    const b = node('scripts/highlights.mjs', [src, '--count', '2', '--min', '4', '--max', '12'], env);
+    if (!/already heard/.test(b.out)) problems.push(`second scan didn't resume:\n${b.out}`);
+    const mk = node('scripts/highlights.mjs', ['make', 'recording', '1'], env);
+    if (mk.status !== 0) return { ok: false, detail: mk.out };
+    const reel = path.join(home, 'reels', 'recording-1'), sc = JSON.parse(fs.readFileSync(path.join(reel, 'script.json'), 'utf8'));
+    if (!sc.scenes.length || !sc.scenes.every(s => s.footage?.src === 'footage/moment.mp4' && s.footage.cut.length)) problems.push(`scenes ${JSON.stringify(sc.scenes)}`);
+    if (sc.highlight?.moment !== 1) problems.push(`highlight ${JSON.stringify(sc.highlight)}`);
+    const again = node('scripts/highlights.mjs', ['make', 'recording', '1'], env);
+    if (again.status === 0 || !/already exists/.test(again.out)) problems.push(`made the same reel twice:\n${again.out}`);
+    const vv = node('scripts/voice.mjs', ['recording-1'], env);
+    if (vv.status !== 0) problems.push(`voice failed:\n${vv.out}`);
+    return { ok: !problems.length, detail: problems.join('\n  ') + '\n' + a.out };
   }],
 
   ['kokoro: voices a reel locally with numbers and a phoneme, timed by Whisper', () => {
@@ -679,7 +747,8 @@ const cases = [
 
 let failed = 0;
 const tty = process.stdout.isTTY;
-for (const [name, fn] of cases) {
+const only = process.argv[2]; // npm test -- highlights runs only the cases whose name contains it ("talk|highlights": either)
+for (const [name, fn] of cases.filter(([n]) => !only || only.split('|').some(o => n.includes(o)))) {
   if (!tty) console.log(`… ${name}`); // in CI, a case that hangs is the last one named
   const t0 = Date.now();
   const { ok, detail, skip } = fn();
