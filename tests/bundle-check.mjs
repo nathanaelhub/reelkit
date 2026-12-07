@@ -31,7 +31,7 @@ let tools = [];
 try {
   await client.connect(transport);
   tools = (await client.listTools()).tools.map(t => ({ name: t.name, description: t.description || '' }));
-  if (tools.length !== 18) problems.push(`${tools.length} tools`);
+  if (tools.length !== 20) problems.push(`${tools.length} tools`);
   if (toolsOnly) throw null;
   const setup = txt(await until(await call('setup')));
   if (/\bnpm\b|\bnpx\b/.test(setup)) problems.push(`setup mentions npm/npx:\n${setup}`);
