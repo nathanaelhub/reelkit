@@ -168,6 +168,12 @@ A 16:9 interview turns vertical without losing the speaker: MediaPipe finds the 
 ```
 For silent b-roll, `npm run clip` trims any part of a video; every rendered frame shows the exact source frame.
 
+**The best moments of a long recording.** A two-hour stream, podcast or lecture is too long to watch for clips. Point `npm run highlights` at it and it hears every word and measures how loud every second is against the recording's own normal level, then proposes moments of whole sentences: the loud spikes, the strong openings, the fast talk and the reactions, never two that overlap. Each one comes with the reasons it ranked and a frame on a contact sheet. You (or your agent) pick, and each pick becomes its own reel with the pauses cut, ready to voice and reframe. Scans go five minutes at a time and resume if stopped; an hour of recording takes about 7 minutes on an Apple-silicon laptop, longer on older computers.
+```bash
+npm run highlights -- stream.mp4 --count 5          # propose 5 moments of 20-60 s
+npm run highlights -- make stream 1 3 --style riso  # moments 1 and 3 → reels/stream-1, reels/stream-3
+```
+
 **Formats.** 9:16 (default), 16:9 or 1:1, and every render ends at a consistent −14 LUFS.
 
 **Ready to post.** `npm run ship -- my-reel` (or **Get it ready** in the studio) turns the final render into everything an upload asks for: a cover frame, the same frame with the areas the apps cover with buttons and captions shaded, captions as .srt and .vtt, a draft post with your credits, and the video checked against Instagram Reels, TikTok and YouTube Shorts (size, frame rate, length, file size, loudness).
@@ -224,6 +230,7 @@ npm run score -- my-reel            # score.js → score.wav (render does this f
 npm run cutout -- my-reel            # subject cut-outs for data-cutout photos (check/render do this for you)
 npm run depth -- my-reel            # depth maps for data-depth photos (check/render do this for you)
 npm run footage -- my-reel talk.mp4 # shots, words and a contact sheet of a video (--talk: scenes from its speech)
+npm run highlights -- stream.mp4    # the best moments of a long recording; make <name> 1 3 turns picks into reels
 npm run faces -- my-reel            # face tracks for data-reframe="face" clips (check/render do this for you)
 npm run my-voice -- add rec.m4a --mine  # save your own voice (or record it in the studio); sample, list
 npm run ship -- my-reel             # cover, safe-zone frame, captions .srt/.vtt, draft post, platform checks → out/my-reel.ship/
@@ -270,6 +277,7 @@ Read their `reel.html` and `score.js` to see everything the kit can do.
 - [x] Ready to post: cover, captions files, draft post and platform checks
 - [x] Series: several reels from one source, in one look and voice
 - [x] Other languages: Spanish, French, Italian and Portuguese, and a translated version of any reel
+- [x] Highlights: the best moments of a long recording, proposed with reasons, each made into a reel
 - [ ] Light upscaling for small photos (Swin2SR): see [open tools worth knowing](docs/open-tools.md)
 - [x] An MCP server: make reels from Claude Desktop, Cursor and other AI apps
 - [x] A video player inside the chat (MCP Apps)

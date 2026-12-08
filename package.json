@@ -18,6 +18,7 @@
     "score": "node scripts/score.mjs",
     "depth": "node scripts/depth.mjs",
     "footage": "node scripts/footage.mjs",
+    "highlights": "node scripts/highlights.mjs",
     "faces": "node scripts/faces.mjs",
     "styles": "node scripts/styles.mjs",
     "cutout": "node scripts/cutout.mjs",
