@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { parseArgs, reelDir, readJSON, writeJSON, ffmpegPath, ffprobePath, run, die, ROOT, OUT, shown } from './lib.mjs';
+import { parseArgs, reelDir, readJSON, writeJSON, ffmpegPath, ffprobePath, run, die, ROOT, OUT, shown, AAC } from './lib.mjs';
 import { transcribeWords } from './speech.mjs';
 
 // ---------- probing ----------
@@ -113,7 +113,7 @@ export function normalize(input, out) {
   if (!info.video) die(`${input} has no video stream`);
   process.stdout.write(`▸ copying into ${shown(out)} (H.264, keyframe every 10 frames) …`);
   run(ffmpegPath(), ['-y', '-loglevel', 'error', '-i', input, '-vf', "scale='min(1920,iw)':-2,fps=30,format=yuv420p", '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-g', '10',
-    ...(info.audio ? ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000'] : ['-an']), '-movflags', '+faststart', out]);
+    ...(info.audio ? [...AAC, '-b:a', '192k', '-ar', '48000'] : ['-an']), '-movflags', '+faststart', out]);
   console.log(' done');
 }
 // A direct link to a video file (for a page like YouTube, download it with yt-dlp first — only footage you may use).
