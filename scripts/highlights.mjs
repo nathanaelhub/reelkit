@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { parseArgs, die, run, ffmpegPath, readJSON, writeJSON, shown, OUT, REELS, HOME_DIR, ROOT } from './lib.mjs';
+import { parseArgs, die, run, ffmpegPath, readJSON, writeJSON, shown, OUT, REELS, HOME_DIR, ROOT, AAC } from './lib.mjs';
 import { probe, parseCuts, findSilences, sentences, keepRanges, cutLength } from './footage.mjs';
 import { transcribeWords } from './speech.mjs';
 
@@ -249,10 +249,10 @@ export function makeReels(name, picks, { style = null, pad = 0.4, log = console.
     if (r.status !== 0) throw new Error((r.stdout || '') + (r.stderr || ''));
     const fdir = path.join(reel, 'footage'); fs.mkdirSync(fdir, { recursive: true });
     const clip = path.join(fdir, 'moment.mp4');
-    // Cut by length from a fast seek, under a time limit: a seek that never finishes (seen once in a test run, never
-    // reproduced) is killed and retried with the slow, sure seek that decodes from the start.
+    // Cut by length from a fast seek, under a time limit, retried once with the slow seek. The hang this guarded
+    // against turned out to be FFmpeg 9's AAC encoder, not the seek (see AAC in lib.mjs); the limit stays as a backstop.
     const enc = ['-t', (b - a).toFixed(3), '-vf', "scale='min(1920,iw)':-2,fps=30,format=yuv420p",
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-g', '10', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', clip];
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-g', '10', ...AAC, '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', clip];
     const limit = { timeout: Math.max(60, (b - a) * 6) * 1000 };
     try { run(ffmpegPath(), ['-y', '-loglevel', 'error', '-ss', a.toFixed(3), '-i', h.video, ...enc], limit); }
     catch { run(ffmpegPath(), ['-y', '-loglevel', 'error', '-i', h.video, '-ss', a.toFixed(3), ...enc], { timeout: Math.max(600, h.duration) * 1000 }); }

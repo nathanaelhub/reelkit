@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { ffmpegPath, ffprobePath } from '../scripts/lib.mjs';
+import { ffmpegPath, ffprobePath, AAC } from '../scripts/lib.mjs';
 import { sentences, keepRanges, parseCuts } from '../scripts/footage.mjs';
 import { loudness, excitement, splitLong, rank } from '../scripts/highlights.mjs';
 import { buildTrack } from '../scripts/faces.mjs';
@@ -343,6 +343,12 @@ const cases = [
     return { ok: !problems.length, detail: problems.join('\n  ') + '\n' + f.out };
   }],
 
+  ['aac: the sound reelkit encodes finishes on speech that makes FFmpeg 9\'s default AAC search loop forever', () => {
+    const out = path.join(os.tmpdir(), `reelkit-aac-${process.pid}.m4a`);
+    const r = spawnSync(ffmpegPath(), ['-nostdin', '-y', '-loglevel', 'error', '-i', path.resolve('tests/fixtures/aac-hang.flac'), ...AAC, '-b:a', '192k', '-ar', '48000', out], { timeout: 20000, killSignal: 'SIGKILL' });
+    fs.rmSync(out, { force: true });
+    return { ok: r.status === 0, detail: r.signal ? `ffmpeg still encoding after 20 s (killed): ${AAC.join(' ')}` : String(r.stderr || '') };
+  }],
   ['highlights: ranks the loud, lively stretch first, keeps moments apart and splits run-on sentences', () => {
     const problems = [];
     // a 2-minute recording: a sentence every 3 s, steady at -30 dB, with a shout from 60 to 65 s

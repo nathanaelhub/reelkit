@@ -108,6 +108,10 @@ export { which };
 
 // Every tool call gets a time limit (REELKIT_TOOL_TIMEOUT seconds, default 600) and FFmpeg never reads stdin, so a
 // stuck call fails with its command line instead of hanging the whole run.
+// AAC as reelkit encodes it. FFmpeg 9's default AAC search ("nmr") can loop forever on some speech at 192k, and
+// ignores a polite stop when it does (tests/fixtures/aac-hang.flac is half a second that does it); "twoloop", the
+// default for years before, doesn't.
+export const AAC = ['-c:a', 'aac', '-aac_coder', 'twoloop'];
 export const TOOL_TIMEOUT = +(process.env.REELKIT_TOOL_TIMEOUT || 600) * 1000;
 export function run(bin, args, opts = {}) {
   if (/^ffmpeg/i.test(path.basename(bin)) && !args.includes('-nostdin')) args = ['-nostdin', ...args];

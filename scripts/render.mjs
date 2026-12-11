@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
-import { parseArgs, reelDir, openReel, ffmpegPath, OUT, ROOT, readJSON, run, die, checkStyle, TOOL_TIMEOUT } from './lib.mjs';
+import { parseArgs, reelDir, openReel, ffmpegPath, OUT, ROOT, readJSON, run, die, checkStyle, TOOL_TIMEOUT, AAC } from './lib.mjs';
 import { renderScore, scoreIsStale } from './score.mjs';
 import { ensureDepthMaps } from './depth.mjs';
 import { ensureCutouts } from './cutout.mjs';
@@ -171,7 +171,7 @@ const a = ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list]
 if (sound === audio && sound) a.push('-ss', String(from), '-t', String(len), '-i', audio);
 else if (sound) a.push('-i', sound);
 a.push('-map', '0:v', ...(sound ? ['-map', '1:a'] : []), '-c:v', 'copy');
-if (sound) a.push('-c:a', 'aac', '-b:a', '192k');
+if (sound) a.push(...AAC, '-b:a', '192k');
 a.push('-t', String(len), '-movflags', '+faststart', outFile);
 const ai = !!sound;
 run(ff, a);
@@ -185,7 +185,7 @@ if ((ai || filter) && to - from >= 3) {
   const norm = path.join(tmp, 'norm.mp4');
   run(ff, ['-y', '-loglevel', 'error', '-i', outFile, '-c:v', 'copy', '-af',
     `loudnorm=I=${target}:TP=-1.5:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,aresample=48000`,
-    '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', norm]);
+    ...AAC, '-b:a', '192k', '-movflags', '+faststart', norm]);
   fs.copyFileSync(norm, outFile);
   console.log(`  loudness ${(+j.input_i).toFixed(1)} → ${target} LUFS`);
 }

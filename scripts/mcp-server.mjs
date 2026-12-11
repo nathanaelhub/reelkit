@@ -12,7 +12,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { registerAppTool, registerAppResource, getUiCapability, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { ROOT, HOME_DIR, REELS, OUT, readJSON, writeJSON, listStyles, ffmpegPath, ffprobePath } from './lib.mjs';
+import { ROOT, HOME_DIR, REELS, OUT, readJSON, writeJSON, listStyles, ffmpegPath, ffprobePath, AAC } from './lib.mjs';
 import { SLUG, reelInfo, listReels, jobs, startJob, stopAllJobs, node, ACTIONS } from './jobs.mjs';
 import { listVoices } from './myvoice.mjs';
 import { createSeries, seriesStatus, seriesName, SERIES } from './series.mjs';
@@ -167,7 +167,7 @@ function chatCopy(file) {
   let child;
   const promise = new Promise((resolve, reject) => {
     child = spawn(ffmpegPath(), ['-nostdin', '-y', '-loglevel', 'error', '-i', file, '-vf', "scale='min(720,iw)':-2",
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-pix_fmt', 'yuv420p', ...AAC, '-b:a', '128k',
       '-movflags', '+faststart', tmp], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
     let err = ''; child.stderr.on('data', d => { err = (err + d).slice(-2000); });
     const limit = setTimeout(() => child.kill('SIGKILL'), 180000);
