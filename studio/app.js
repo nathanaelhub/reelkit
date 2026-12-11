@@ -28,13 +28,13 @@ function log(line, cls) {
   while (logEl.childNodes.length > 3000) logEl.firstChild.remove();
   logEl.scrollTop = logEl.scrollHeight;
 }
-function follow(jobId, label, onEnd) {
+function follow(jobId, label, onEnd, onLine) {
   if (stream) stream.close();
   logEl.textContent = '';
   $('#log-title').textContent = label;
   $('#stop').hidden = false; streamJob = jobId;
   stream = new EventSource(`/api/jobs/${jobId}/stream`);
-  stream.addEventListener('line', e => log(JSON.parse(e.data)));
+  stream.addEventListener('line', e => { const l = JSON.parse(e.data); log(l); onLine && onLine(l); });
   stream.addEventListener('end', e => {
     stream.close(); stream = null; $('#stop').hidden = true;
     const code = JSON.parse(e.data);
@@ -44,7 +44,7 @@ function follow(jobId, label, onEnd) {
   stream.onerror = () => { if (stream) { stream.close(); stream = null; } $('#stop').hidden = true; busy(false); };
 }
 $('#stop').onclick = () => streamJob && api(`/api/jobs/${streamJob}/stop`, { method: 'POST' }).catch(e => log('✗ ' + e.message));
-function busy(on) { document.querySelectorAll('[data-action], #send-note, #make, #blank').forEach(b => { b.disabled = on; }); }
+function busy(on) { document.querySelectorAll('[data-action], #send-note, #make, #blank, #hl-make').forEach(b => { b.disabled = on; }); }
 const fail = e => { log('✗ ' + e.message); busy(false); };
 
 // ---------- composer ----------
@@ -70,16 +70,19 @@ function renderAgent() {
   $('#make-hint').textContent = state.agent
     ? 'Make it writes the script, voices it, draws the scenes, checks its own frames and renders. It runs Claude Code on your account and takes a few minutes; every step shows in the log below.'
     : 'Claude Code isn\'t installed, so Make it starts a blank reel: you can edit what\'s said and voice it here, and build the scenes in reel.html by hand or with another coding agent. Install Claude Code (claude.com/claude-code) to have the agent build whole reels.';
-  $('#make').textContent = mode === 'series' ? `Make ${$('#count').value} reels` : state.agent ? 'Make it' : 'Start it';
-  $('#blank').hidden = !state.agent || mode === 'series';
+  $('#make').textContent = mode === 'series' ? `Make ${$('#count').value} reels` : mode === 'highlights' ? 'Find moments' : state.agent ? 'Make it' : 'Start it';
+  $('#blank').hidden = !state.agent || mode !== 'one';
   if (mode === 'series') $('#make-hint').textContent = state.agent
     ? 'The agent reads the source, plans one distinct idea per reel, and makes each one in the same look and voice, through to Ready to post. Each reel takes several minutes and runs on your Claude Code account.'
     : 'A series needs Claude Code to plan and write the parts. You can still set one up with npm run series -- new and ask another coding agent.';
+  if (mode === 'highlights') $('#make-hint').textContent = 'reelkit listens to the whole recording on this computer, then suggests the moments worth a reel, with the reasons each one ranked and a frame from it. An hour takes about 7 minutes; no agent or account is needed. Language is the language spoken in it.';
 }
 let mode = 'one';
 document.querySelectorAll('input[name=mode]').forEach(r => { r.onchange = () => {
   mode = r.value; document.body.classList.toggle('series-mode', mode === 'series');
-  $('#count-row').hidden = mode !== 'series'; $('#format').closest('label').hidden = mode === 'series'; $('#language-row').hidden = mode === 'series';
+  $('#count-row').hidden = mode !== 'series'; $('#format').closest('label').hidden = mode !== 'one'; $('#language-row').hidden = mode === 'series';
+  $('#idea').hidden = mode === 'highlights'; $('#hl-pick').hidden = mode !== 'highlights'; $('#hl-count-row').hidden = mode !== 'highlights';
+  $('#voice-row').hidden = mode === 'highlights';
   $('#idea').placeholder = mode === 'series' ? 'Paste an article, your notes, or a link. The agent plans a set of reels from it, each with its own idea.' : "What's the reel about?";
   $('#idea').rows = mode === 'series' ? 6 : 2; renderAgent();
 }; });
@@ -94,6 +97,7 @@ async function makeSeries() {
 }
 async function make(blank) {
   if (mode === 'series' && !blank) return makeSeries();
+  if (mode === 'highlights') return findMoments();
   const idea = $('#idea').value.trim();
   if (!idea) { $('#idea').focus(); log('✗ Write what the reel is about first.'); return; }
   busy(true);
@@ -106,6 +110,101 @@ $('#make').onclick = () => make(false);
 $('#blank').onclick = () => make(true);
 $('#count').onchange = () => renderAgent();
 $('#idea').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) make(false); });
+
+// ---------- highlights: a long recording's best moments ----------
+let hlFile = null, hl = null;   // the chosen file; the highlights on show
+const clock = t => { t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = Math.floor(t % 60); return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(s).padStart(2, '0')}`; };
+function pickRecording(file) {
+  if (!file) return;
+  if (!/\.(mp4|mov|m4v|webm|mkv)$/i.test(file.name)) { log(`✗ ${file.name} isn't a video reelkit can read: use an mp4, mov, m4v, webm or mkv file.`); return; }
+  hlFile = file;
+  $('#hl-file-name').textContent = `${file.name} (${file.size >= 1e9 ? (file.size / 1e9).toFixed(1) + ' GB' : Math.round(file.size / 1e6) + ' MB'}): press Find moments`;
+  $('#hl-drop').classList.add('picked');
+}
+$('#hl-file').onchange = e => pickRecording(e.target.files[0]);
+['dragenter', 'dragover'].forEach(ev => $('#hl-drop').addEventListener(ev, e => { e.preventDefault(); $('#hl-drop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => $('#hl-drop').addEventListener(ev, e => { e.preventDefault(); $('#hl-drop').classList.remove('over'); }));
+$('#hl-drop').addEventListener('drop', e => pickRecording(e.dataTransfer.files[0]));
+function renderEarlier() {
+  const p = $('#hl-earlier'), all = state.highlights || []; p.textContent = '';
+  p.hidden = !all.length; if (!all.length) return;
+  p.append('Earlier recordings: ');
+  all.forEach((h, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'link';
+    b.textContent = `${h.name} (${h.moments} moment${h.moments === 1 ? '' : 's'})`; b.onclick = () => showHighlights(h.name);
+    p.append(...(i ? [', ', b] : [b]));
+  });
+}
+function scanProgress(line) {
+  const m = line.match(/\((\d+)%\)/); if (!m) return;
+  const bar = $('#hl-progress'); bar.hidden = false; bar.value = +m[1];
+}
+async function findMoments() {
+  if (!hlFile) { $('#hl-file').click(); return; }
+  busy(true);
+  $('#moments').hidden = false; $('#hl-moments').textContent = ''; $('#hl-player').hidden = true; $('#hl-title').textContent = hlFile.name;
+  $('#hl-meta').textContent = 'Uploading to the studio on this computer…'; $('#hl-progress').hidden = false; $('#hl-progress').value = 0; $('.hl-go').hidden = true;
+  try {
+    const q = `name=${encodeURIComponent(hlFile.name)}&count=${$('#hl-count').value}&language=${$('#language').value}`;
+    const r = await api(`/api/highlights?${q}`, { method: 'POST', body: hlFile, headers: { 'Content-Type': 'application/octet-stream' } });
+    $('#hl-meta').textContent = 'Listening to the whole recording. The bar shows how far it has got; you can leave this page open and come back.';
+    follow(r.job, `Finding moments in ${hlFile.name}`, code => {
+      $('#hl-progress').hidden = true;
+      if (code === 0) { hlFile = null; $('#hl-drop').classList.remove('picked'); $('#hl-file-name').textContent = 'Drop a long video here (a stream, podcast or talk), or choose one'; showHighlights(r.name); }
+      else $('#hl-meta').textContent = 'That didn\'t finish: the log below says why. Press Find moments again to carry on where it stopped.';
+    }, scanProgress);
+  } catch (e) { fail(e); $('#hl-progress').hidden = true; $('#hl-meta').textContent = e.message; }
+}
+async function showHighlights(name) {
+  try { hl = await api(`/api/highlights/${name}`); } catch (e) { fail(e); return; }
+  $('#moments').hidden = false; $('#hl-progress').hidden = true; $('.hl-go').hidden = false;
+  $('#hl-title').textContent = `${hl.moments.length} moment${hl.moments.length === 1 ? '' : 's'} in ${hl.video}`;
+  $('#hl-meta').textContent = `${clock(hl.duration)} long. Highest score first; press a frame to watch the moment.`;
+  const player = $('#hl-player'); player.hidden = true; player.removeAttribute('src');
+  const ol = $('#hl-moments'); ol.textContent = '';
+  for (const m of hl.moments) {
+    const li = document.createElement('li');
+    const tick = document.createElement('input'); tick.type = 'checkbox'; tick.value = m.n; tick.disabled = !!m.reel;
+    tick.setAttribute('aria-label', `Moment ${m.n}, ${clock(m.start)} to ${clock(m.end)}`);
+    tick.onchange = () => { li.classList.toggle('picked', tick.checked); renderHlMake(); };
+    const shot = document.createElement('button'); shot.type = 'button'; shot.className = 'shot'; shot.disabled = !hl.source;
+    shot.title = hl.source ? 'Watch this moment' : 'The recording is not in the studio\'s folder, so it can\'t play here';
+    if (m.frame) { const img = document.createElement('img'); img.src = `${m.frame}?v=${encodeURIComponent(hl.made || '')}`; img.alt = `Frame from moment ${m.n}`; shot.append(img); }
+    const len = document.createElement('span'); len.textContent = `${hl.source ? '▶ ' : ''}${Math.round(m.duration)} s`; shot.append(len);
+    shot.onclick = () => playMoment(m);
+    const body = document.createElement('div');
+    const h3 = document.createElement('h3'); const n = document.createElement('b'); n.textContent = m.n;
+    h3.append(n, `${clock(m.start)}–${clock(m.end)} · score ${m.score}`);
+    const ul = document.createElement('ul'); for (const why of m.reasons) { const r = document.createElement('li'); r.textContent = why; ul.append(r); }
+    const q = document.createElement('q'); q.textContent = m.text.length > 280 ? m.text.slice(0, 277) + '…' : m.text;
+    body.append(h3, ul, q);
+    if (m.reel) { const made = document.createElement('p'); made.className = 'made'; const b = document.createElement('button'); b.type = 'button'; b.className = 'link'; b.textContent = `open ${m.reel}`; b.onclick = () => open(m.reel); made.append('✓ Made: ', b); body.append(made); }
+    li.append(tick, shot, body); ol.append(li);
+  }
+  renderHlMake();
+  $('#moments').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+const picked = () => [...document.querySelectorAll('#hl-moments input:checked')].map(x => +x.value);
+function renderHlMake() {
+  const n = picked().length;
+  $('#hl-make').textContent = n ? `Make ${n} reel${n > 1 ? 's' : ''}` : 'Make reels';
+  $('#hl-make').disabled = !n;
+}
+function playMoment(m) {
+  if (!hl?.source) return;
+  const v = $('#hl-player'); v.hidden = false;
+  v.src = `${hl.source}#t=${m.start.toFixed(2)},${m.end.toFixed(2)}`;
+  v.play().catch(() => {});
+  v.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+}
+$('#hl-make').onclick = async () => {
+  const moments = picked(); if (!hl || !moments.length) return;
+  busy(true);
+  try {
+    const r = await api(`/api/highlights/${hl.name}/make`, { method: 'POST', json: { moments, style } });
+    follow(r.job, `Making ${r.reels.join(', ')}`, async code => { await showHighlights(hl.name); if (code === 0) open(r.reels[0]); });
+  } catch (e) { fail(e); }
+};
 
 // ---------- shelf ----------
 function renderShelf() {
@@ -428,7 +527,7 @@ async function hearSample(name) {
 // ---------- boot ----------
 async function refresh() {
   try { state = await api('/api/state'); } catch (e) { log('✗ ' + e.message); return; }
-  renderAgent(); renderStyles(); renderVoiceChips(); renderLanguages(); renderShelf();
+  renderAgent(); renderStyles(); renderVoiceChips(); renderLanguages(); renderShelf(); renderEarlier();
   if ($('#recorder').open) renderVoiceList();
   if (current) { const fresh = state.reels.find(r => r.slug === current.slug); if (fresh) { Object.assign(current, fresh); renderBay(); } }
 }
@@ -436,5 +535,8 @@ await refresh();
 const want = new URLSearchParams(location.search).get('reel');
 if (want && state.reels.some(r => r.slug === want)) open(want);
 const running = state.jobs.filter(j => j.running).pop();
-if (running) follow(running.id, running.label, () => running.reel && state.reels.some(r => r.slug === running.reel) && open(running.reel));
+const scanning = running?.reel?.startsWith('highlights:') && running.reel.slice(11);
+if (scanning) { $('#moments').hidden = false; $('#hl-title').textContent = running.label; $('#hl-moments').textContent = ''; $('.hl-go').hidden = true; }
+if (running) follow(running.id, running.label, code => scanning ? (code === 0 || (state.highlights || []).some(h => h.name === scanning)) && showHighlights(scanning)
+  : running.reel && state.reels.some(r => r.slug === running.reel) && open(running.reel), scanning ? scanProgress : null);
 else log('Ready. Write an idea and press Make it, or pick a reel below.');

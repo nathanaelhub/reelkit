@@ -16,6 +16,14 @@
   <div class="mode" role="radiogroup" aria-label="What to make">
     <label><input type="radio" name="mode" value="one" checked> One reel</label>
     <label><input type="radio" name="mode" value="series"> A series</label>
+    <label><input type="radio" name="mode" value="highlights"> From a long recording</label>
+  </div>
+  <div id="hl-pick" class="hl-pick" hidden>
+    <label class="drop" id="hl-drop">
+      <input type="file" id="hl-file" accept="video/*">
+      <span id="hl-file-name">Drop a long video here (a stream, podcast or talk), or choose one</span>
+    </label>
+    <p id="hl-earlier" class="hint" hidden></p>
   </div>
   <label for="idea" class="visually-hidden">What's the reel about?</label>
   <textarea id="idea" rows="2" placeholder="What's the reel about?"></textarea>
@@ -24,12 +32,15 @@
       <legend>Look</legend>
       <div id="styles" class="chips"></div>
     </fieldset>
-    <fieldset class="looks">
+    <fieldset class="looks" id="voice-row">
       <legend>Voice</legend>
       <div id="voice-chips" class="chips"></div>
     </fieldset>
     <label class="format" id="count-row" hidden>Reels
       <select id="count"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
+    </label>
+    <label class="format" id="hl-count-row" hidden>Moments
+      <select id="hl-count"><option>3</option><option selected>5</option><option>8</option><option>10</option></select>
     </label>
     <label class="format">Shape
       <select id="format"><option value="9:16">Vertical 9:16</option><option value="1:1">Square 1:1</option><option value="16:9">Wide 16:9</option></select>
@@ -43,6 +54,18 @@
     </div>
   </div>
   <p id="make-hint" class="hint"></p>
+</section>
+
+<section class="moments" id="moments" hidden aria-labelledby="hl-title">
+  <h2 id="hl-title"></h2>
+  <p id="hl-meta" class="meta"></p>
+  <progress id="hl-progress" max="100" value="0" hidden></progress>
+  <video id="hl-player" controls playsinline hidden></video>
+  <ol id="hl-moments" class="hl-moments"></ol>
+  <div class="row hl-go">
+    <button id="hl-make" type="button" class="primary">Make reels</button>
+    <span id="hl-hint" class="hint">Tick the moments you want. Each becomes a reel of the speaker's own words with the pauses cut, in the look chosen above; press Voice on it next.</span>
+  </div>
 </section>
 
 <section class="shelf" aria-label="Your reels">

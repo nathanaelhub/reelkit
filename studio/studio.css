@@ -179,3 +179,28 @@ dialog#recorder::backdrop { background: rgba(20,24,30,.55); }
 .mode input { accent-color: var(--grease); }
 body.series-mode #idea { font-size: clamp(22px, 2.6vw, 30px); font-family: var(--text); font-weight: 500; line-height: 1.4; letter-spacing: 0; }
 .reel .part { display: inline-block; font-size: 12px; color: var(--grease); font-weight: 600; margin-top: 2px; }
+
+/* ---------- highlights: a long recording's best moments ---------- */
+.hl-pick { margin-top: 4px; }
+.hl-pick .drop { padding: 34px; font-size: 18px; }
+.hl-pick .drop.picked { border-style: solid; border-color: var(--ink); color: var(--ink); }
+.moments { padding: 6px clamp(16px, 4vw, 48px) 30px; max-width: 1180px; }
+.moments h2 { font: 400 28px/1.1 var(--display); margin: 0 0 4px; }
+.moments progress { width: min(520px, 100%); height: 10px; accent-color: var(--grease); margin: 8px 0 4px; }
+#hl-player { display: block; width: min(640px, 100%); background: var(--film); border-radius: 6px; margin: 10px 0 14px; }
+.hl-moments { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 14px; }
+.hl-moments > li { display: grid; grid-template-columns: auto 240px 1fr; gap: 14px 18px; align-items: start; background: var(--paper); border: 1.5px solid var(--rule); border-radius: 8px; padding: 14px; }
+.hl-moments > li.picked { border-color: var(--ink); }
+.hl-moments input[type=checkbox] { width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--grease); }
+.hl-moments .shot { position: relative; padding: 0; border: 0; background: var(--film); border-radius: 5px; overflow: hidden; aspect-ratio: 16 / 9; cursor: pointer; }
+.hl-moments .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hl-moments .shot span { position: absolute; left: 8px; bottom: 8px; background: rgba(0,0,0,.66); color: #fff; font-size: 13px; padding: 2px 8px; border-radius: 4px; }
+.hl-moments .shot:disabled { cursor: default; }
+.hl-moments h3 { margin: 0; font-size: 16px; }
+.hl-moments h3 b { color: var(--grease); margin-right: 6px; }
+.hl-moments ul { margin: 6px 0; padding-left: 18px; color: var(--soft); font-size: 14px; }
+.hl-moments q { display: block; font-size: 15px; }
+.hl-moments .made { font-size: 14px; color: var(--ok); }
+.hl-go { margin-top: 16px; }
+.hl-go .hint { margin: 0; }
+@media (max-width: 720px) { .hl-moments > li { grid-template-columns: auto 1fr; } .hl-moments > li > div:last-child { grid-column: 1 / -1; } }

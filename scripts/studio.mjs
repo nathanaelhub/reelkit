@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { SLUG, reelInfo, listReels, jobs, startJob, stopAllJobs, node, ACTIONS } from './jobs.mjs';
-import { serve, ROOT, REELS, OUT, readJSON, writeJSON, listStyles, which, parseArgs, MODELS } from './lib.mjs';
+import { serve, ROOT, REELS, OUT, readJSON, writeJSON, listStyles, which, parseArgs, MODELS, urlPath } from './lib.mjs';
+import { HIGHLIGHTS, slugOf, listHighlights } from './highlights.mjs';
 import { listVoices, voiceName, PARAGRAPH, VOICES } from './myvoice.mjs';
 import { createSeries, listSeries, seriesName, SERIES } from './series.mjs';
 import { LANGUAGES, languageOf } from './languages.mjs';
@@ -97,7 +98,7 @@ async function api(req, res, u) {
   const m = u.match(/^\/api\/reels\/([^/]+)(\/[a-z]+)?$/);
   if (u === '/api/state' && req.method === 'GET') {
     return json(res, 200, { reels: listReels(), styles: listStyles().map(({ name, title, description, swatch }) => ({ name, title, description, swatch })),
-      agent: !!claudeBin(), languages: Object.entries(LANGUAGES).map(([code, l]) => ({ code, name: l.name })), voices: listVoices(), series: listSeries().map(({ name, title, count, parts }) => ({ name, title, count, parts: parts.length })), paragraph: PARAGRAPH,
+      agent: !!claudeBin(), languages: Object.entries(LANGUAGES).map(([code, l]) => ({ code, name: l.name })), voices: listVoices(), series: listSeries().map(({ name, title, count, parts }) => ({ name, title, count, parts: parts.length })), highlights: listHighlights(), paragraph: PARAGRAPH,
       chatterbox: fs.existsSync(path.join(MODELS, 'transformers/onnx-community/chatterbox-ONNX/onnx/language_model_q4.onnx_data')), jobs: [...jobs.values()].map(j => ({ id: j.id, label: j.label, reel: j.reel, running: j.running, code: j.code })) });
   }
   if (m) {
@@ -195,6 +196,67 @@ async function api(req, res, u) {
       return json(res, 200, { ok: true, stillUsedBy: users });
     }
     return json(res, 404, { error: 'unknown voice action' });
+  }
+
+  // ---------- highlights: a long recording → its best moments → reels ----------
+  if (u === '/api/highlights' && req.method === 'POST') {
+    // raw video body, ?name=…&count=…&language=… ; kept as highlights/<name>/source.<ext>, then scanned
+    const q = new URL(req.url, 'http://x').searchParams;
+    const file = String(q.get('name') || ''), ext = (file.match(/\.(mp4|mov|m4v|webm|mkv)$/i) || [])[1]?.toLowerCase();
+    if (!ext) { req.resume(); return json(res, 400, { error: 'send a video file (mp4, mov, m4v, webm or mkv)' }); }
+    let language; try { language = languageOf(q.get('language') || 'en'); } catch (e) { req.resume(); return json(res, 400, { error: e.message }); }
+    const count = Math.max(1, Math.min(10, Math.round(+q.get('count') || 5)));
+    const incoming = path.join(HIGHLIGHTS, '.incoming'); fs.mkdirSync(incoming, { recursive: true });
+    const tmp = path.join(incoming, `${Date.now()}.${ext}`);
+    await new Promise((resolve, reject) => { const w = fs.createWriteStream(tmp); req.pipe(w); w.on('finish', resolve); w.on('error', reject); req.on('error', reject); });
+    const size = fs.statSync(tmp).size;
+    if (!size) { fs.rmSync(tmp, { force: true }); return json(res, 400, { error: 'the upload was empty' }); }
+    // the same recording again (same name and size) resumes its scan; a different one gets a free name
+    const base = slugOf(file.replace(/\.[^.]+$/, '')) || 'recording';
+    const sourceOf = d => { try { return fs.readdirSync(d).find(f => /^source\.[a-z0-9]+$/.test(f)); } catch { return null; } };
+    let name = base, n = 2, src;
+    for (;;) {
+      const d = path.join(HIGHLIGHTS, name), have = sourceOf(d);
+      if (!fs.existsSync(d) || !fs.readdirSync(d).length) break;
+      if (have && fs.statSync(path.join(d, have)).size === size) { src = path.join(d, have); break; }
+      name = `${base}-${n++}`.slice(0, 40);
+    }
+    if (src) fs.rmSync(tmp, { force: true });
+    else {
+      fs.mkdirSync(path.join(HIGHLIGHTS, name), { recursive: true }); src = path.join(HIGHLIGHTS, name, `source.${ext}`); fs.renameSync(tmp, src);
+      writeJSON(path.join(HIGHLIGHTS, name, 'upload.json'), { file: path.basename(file), size });   // the name it had, to show
+    }
+    const [cmd, a] = node('highlights.mjs', [src, '--name', name, '--count', String(count), '--language', language]);
+    let job; try { job = startJob(`highlights ${name}`, cmd, a, { reel: `highlights:${name}` }); } catch (e) { return json(res, 409, { error: e.message }); }
+    return json(res, 200, { job: job.id, name });
+  }
+  const hm = u.match(/^\/api\/highlights\/([a-z0-9-]{1,40})(\/make)?$/);
+  if (hm) {
+    const name = hm[1], dir = path.join(HIGHLIGHTS, name), hp = path.join(dir, 'highlights.json');
+    if (!fs.existsSync(hp)) return json(res, 404, { error: `no highlights called "${name}"` });
+    const h = readJSON(hp);
+    if (!hm[2] && req.method === 'GET') {
+      const rel = path.relative(HIGHLIGHTS, h.video), inside = rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+      let video = path.basename(h.video); try { video = readJSON(path.join(dir, 'upload.json')).file || video; } catch {}
+      return json(res, 200, { name, video, duration: h.duration, settings: h.settings, made: h.made,
+        source: inside && fs.existsSync(h.video) ? '/' + urlPath(h.video) : null,
+        moments: h.moments.map(m => ({ ...m, frame: fs.existsSync(path.join(dir, `moment-${m.n}.jpg`)) ? `/highlights/${name}/moment-${m.n}.jpg` : null,
+          reel: fs.existsSync(path.join(REELS, `${name}-${m.n}`, 'script.json')) ? `${name}-${m.n}` : null })) });
+    }
+    if (hm[2] && req.method === 'POST') {
+      const { moments, style } = await jsonBody(req);
+      const picks = [...new Set((Array.isArray(moments) ? moments : []).map(Number))];
+      if (!picks.length) return json(res, 400, { error: 'tick at least one moment' });
+      const bad = picks.find(x => !h.moments.some(m => m.n === x));
+      if (bad != null) return json(res, 400, { error: `no moment ${bad}: there are ${h.moments.length}` });
+      const there = picks.filter(x => fs.existsSync(path.join(REELS, `${name}-${x}`)));
+      if (there.length) return json(res, 400, { error: `already made: ${there.map(x => `${name}-${x}`).join(', ')}` });
+      if (style && !listStyles().some(s => s.name === style)) return json(res, 400, { error: `unknown style "${style}"` });
+      const [cmd, a] = node('highlights.mjs', ['make', name, ...picks.map(String), ...(style ? ['--style', style] : [])]);
+      let job; try { job = startJob(`make highlights ${name}`, cmd, a, { reel: `highlights:${name}` }); } catch (e) { return json(res, 409, { error: e.message }); }
+      return json(res, 200, { job: job.id, reels: picks.map(x => `${name}-${x}`) });
+    }
+    return json(res, 404, { error: 'unknown highlights action' });
   }
 
   if (u === '/api/series' && req.method === 'POST') {

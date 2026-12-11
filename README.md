@@ -168,7 +168,7 @@ A 16:9 interview turns vertical without losing the speaker: MediaPipe finds the 
 ```
 For silent b-roll, `npm run clip` trims any part of a video; every rendered frame shows the exact source frame.
 
-**The best moments of a long recording.** A two-hour stream, podcast or lecture is too long to watch for clips. Point `npm run highlights` at it and it hears every word and measures how loud every second is against the recording's own normal level, then proposes moments of whole sentences: the loud spikes, the strong openings, the fast talk and the reactions, never two that overlap. Each one comes with the reasons it ranked and a frame on a contact sheet. You (or your agent) pick, and each pick becomes its own reel with the pauses cut, ready to voice and reframe. Scans go five minutes at a time and resume if stopped; an hour of recording takes about 7 minutes on an Apple-silicon laptop, longer on older computers.
+**The best moments of a long recording.** A two-hour stream, podcast or lecture is too long to watch for clips. Point `npm run highlights` at it and it hears every word and measures how loud every second is against the recording's own normal level, then proposes moments of whole sentences: the loud spikes, the strong openings, the fast talk and the reactions, never two that overlap. Each one comes with the reasons it ranked and a frame on a contact sheet. You (or your agent) pick, and each pick becomes its own reel with the pauses cut, ready to voice and reframe. In the studio, choose **From a long recording**, drop the file in and press **Find moments**: a bar shows how far the scan has got, then each moment appears with its frame, its reasons and its words; press a frame to watch it, tick the ones you want and press **Make**. Scans go five minutes at a time and resume if stopped; an hour of recording takes about 7 minutes on an Apple-silicon laptop, longer on older computers.
 ```bash
 npm run highlights -- stream.mp4 --count 5          # propose 5 moments of 20-60 s
 npm run highlights -- make stream 1 3 --style riso  # moments 1 and 3 → reels/stream-1, reels/stream-3
@@ -277,7 +277,7 @@ Read their `reel.html` and `score.js` to see everything the kit can do.
 - [x] Ready to post: cover, captions files, draft post and platform checks
 - [x] Series: several reels from one source, in one look and voice
 - [x] Other languages: Spanish, French, Italian and Portuguese, and a translated version of any reel
-- [x] Highlights: the best moments of a long recording, proposed with reasons, each made into a reel
+- [x] Highlights: the best moments of a long recording, proposed with reasons, each made into a reel, from the terminal, an AI app or the studio
 - [ ] Light upscaling for small photos (Swin2SR): see [open tools worth knowing](docs/open-tools.md)
 - [x] An MCP server: make reels from Claude Desktop, Cursor and other AI apps
 - [x] A video player inside the chat (MCP Apps)
