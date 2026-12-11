@@ -206,6 +206,8 @@ async function api(req, res, u) {
     if (!ext) { req.resume(); return json(res, 400, { error: 'send a video file (mp4, mov, m4v, webm or mkv)' }); }
     let language; try { language = languageOf(q.get('language') || 'en'); } catch (e) { req.resume(); return json(res, 400, { error: e.message }); }
     const count = Math.max(1, Math.min(10, Math.round(+q.get('count') || 5)));
+    const min = +(q.get('min') || 20), max = +(q.get('max') || 60);
+    if (!(min > 0 && max >= min && max <= 600)) { req.resume(); return json(res, 400, { error: 'min must be above 0 and max at least min (seconds, up to 600)' }); }
     const incoming = path.join(HIGHLIGHTS, '.incoming'); fs.mkdirSync(incoming, { recursive: true });
     const tmp = path.join(incoming, `${Date.now()}.${ext}`);
     await new Promise((resolve, reject) => { const w = fs.createWriteStream(tmp); req.pipe(w); w.on('finish', resolve); w.on('error', reject); req.on('error', reject); });
@@ -226,7 +228,7 @@ async function api(req, res, u) {
       fs.mkdirSync(path.join(HIGHLIGHTS, name), { recursive: true }); src = path.join(HIGHLIGHTS, name, `source.${ext}`); fs.renameSync(tmp, src);
       writeJSON(path.join(HIGHLIGHTS, name, 'upload.json'), { file: path.basename(file), size });   // the name it had, to show
     }
-    const [cmd, a] = node('highlights.mjs', [src, '--name', name, '--count', String(count), '--language', language]);
+    const [cmd, a] = node('highlights.mjs', [src, '--name', name, '--count', String(count), '--min', String(min), '--max', String(max), '--language', language]);
     let job; try { job = startJob(`highlights ${name}`, cmd, a, { reel: `highlights:${name}` }); } catch (e) { return json(res, 409, { error: e.message }); }
     return json(res, 200, { job: job.id, name });
   }
