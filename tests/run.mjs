@@ -128,6 +128,8 @@ const cases = [
     if (j.makeBadLanguage !== 400 || j.translateNoAgent !== 400) problems.push(`make in an unknown language ${j.makeBadLanguage}, translate without an agent ${j.translateNoAgent} (wanted 400 and 400)`);
     if (fs.existsSync(path.resolve('reels/sky-blue-es'))) problems.push('translate without an agent left a copy behind');
     if (j.voiceMissing !== 404 || j.reelVoiceBad !== 400) problems.push(`unknown voice: delete ${j.voiceMissing}, use in a reel ${j.reelVoiceBad}`);
+    if (!j.highlightsList || j.hlNoHeader !== 403 || j.hlNotVideo !== 400 || j.hlBadLanguage !== 400 || j.hlBadLength !== 400 || j.hlMissing !== 404 || j.hlMakeMissing !== 404)
+      problems.push(`highlights: list ${j.highlightsList}, no header ${j.hlNoHeader}, not a video ${j.hlNotVideo}, bad language ${j.hlBadLanguage}, min over max ${j.hlBadLength}, unknown ${j.hlMissing} / ${j.hlMakeMissing}`);
     return { ok: !problems.length, detail: problems.join('\n  ') };
   }],
   ['guides: voices.md and polish.md exist, have content, and are listed where agents look for the guides', () => {
@@ -413,6 +415,13 @@ const cases = [
     if (again.status === 0 || !/already exists/.test(again.out)) problems.push(`made the same reel twice:\n${again.out}`);
     const vv = node('scripts/voice.mjs', ['recording-1'], env);
     if (vv.status !== 0) problems.push(`voice failed:\n${vv.out}`);
+    // the studio: the same highlights with their frames, then the recording dropped in, scanned, and a moment made
+    const st = node('tests/studio-highlights-check.mjs', [src], env);
+    let sj; try { sj = JSON.parse(st.out.trim().split('\n').pop()); } catch { return { ok: false, detail: st.out }; }
+    if (!(sj.listed && sj.frame === 200 && sj.sourceOutside === null)) problems.push(`studio shows the CLI's highlights: ${JSON.stringify(sj)}`);
+    if (!(sj.scanCode === 0 && sj.name === 'recording-2' && sj.moments >= 1 && sj.source === 206)) problems.push(`studio upload and scan: ${JSON.stringify(sj)}`);
+    if (!(sj.again === 'recording-2' && sj.resumed)) problems.push(`the same file again didn't resume: ${JSON.stringify(sj)}`);
+    if (!(sj.makeCode === 0 && sj.made && sj.twice === 400)) problems.push(`studio make: ${JSON.stringify(sj)}`);
     return { ok: !problems.length, detail: problems.join('\n  ') + '\n' + a.out };
   }],
 

@@ -209,24 +209,23 @@ export function rank({ words, loud, cuts }, { count = 5, min = 20, max = 60 } = 
 }
 
 // ---------- the contact sheet: a frame at each moment's peak, its times, score and opening words ----------
-async function sheet(video, moments, out) {
-  const tmp = fs.mkdtempSync(path.join(OUT, '.hl-'));
-  try {
-    const imgs = moments.map((m, i) => {
-      const f = path.join(tmp, `${i}.jpg`);
-      run(ffmpegPath(), ['-y', '-loglevel', 'error', '-ss', String(m.peakAt + 0.5), '-i', video, '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', f]);
-      return fs.existsSync(f) ? `data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}` : '';
-    });
-    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const cells = moments.map((m, i) => `<figure>${imgs[i] ? `<img src="${imgs[i]}">` : '<div class="no"></div>'}<figcaption><b>${m.n}</b> ${fmt(m.start)}–${fmt(m.end)} · ${m.score}<br><i>${esc(m.text.slice(0, 140))}${m.text.length > 140 ? '…' : ''}</i></figcaption></figure>`).join('');
-    const { chromium } = await import('playwright');
-    const browser = await chromium.launch();
-    const page = await browser.newPage({ viewport: { width: 1150, height: 100 } });
-    await page.setContent(`<style>body{margin:0;background:#111;color:#eee;font:14px system-ui;display:grid;grid-template-columns:repeat(3,370px);gap:10px;padding:10px}
-      figure{margin:0}img,.no{width:370px;aspect-ratio:16/9;display:block;border-radius:4px;background:#222;object-fit:cover}figcaption{padding:4px 2px}b{color:#ffcc33}i{color:#bbb}</style>${cells}`);
-    await page.screenshot({ path: out, fullPage: true });
-    await browser.close();
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+// The frames stay beside highlights.json as moment-<n>.jpg, for the studio.
+async function sheet(video, moments, out, dir) {
+  for (const f of fs.readdirSync(dir)) if (/^moment-\d+\.jpg$/.test(f)) fs.rmSync(path.join(dir, f), { force: true });
+  const imgs = moments.map(m => {
+    const f = path.join(dir, `moment-${m.n}.jpg`);
+    try { run(ffmpegPath(), ['-y', '-loglevel', 'error', '-ss', String(m.peakAt + 0.5), '-i', video, '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', f]); } catch {}
+    return fs.existsSync(f) ? `data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}` : '';
+  });
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cells = moments.map((m, i) => `<figure>${imgs[i] ? `<img src="${imgs[i]}">` : '<div class="no"></div>'}<figcaption><b>${m.n}</b> ${fmt(m.start)}–${fmt(m.end)} · ${m.score}<br><i>${esc(m.text.slice(0, 140))}${m.text.length > 140 ? '…' : ''}</i></figcaption></figure>`).join('');
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1150, height: 100 } });
+  await page.setContent(`<style>body{margin:0;background:#111;color:#eee;font:14px system-ui;display:grid;grid-template-columns:repeat(3,370px);gap:10px;padding:10px}
+    figure{margin:0}img,.no{width:370px;aspect-ratio:16/9;display:block;border-radius:4px;background:#222;object-fit:cover}figcaption{padding:4px 2px}b{color:#ffcc33}i{color:#bbb}</style>${cells}`);
+  await page.screenshot({ path: out, fullPage: true });
+  await browser.close();
 }
 
 // ---------- make: picked moments → reels ----------
@@ -319,7 +318,7 @@ async function main() {
   writeJSON(path.join(s.dir, 'highlights.json'), out);
   fs.mkdirSync(OUT, { recursive: true });
   const png = path.join(OUT, `${name}-highlights.png`);
-  await sheet(video, moments, png);
+  await sheet(video, moments, png, s.dir);
 
   console.log(`\n✓ ${moments.length} moments in ${path.basename(video)} (${fmt(s.info.duration)})`);
   for (const m of moments) {

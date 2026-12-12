@@ -29,6 +29,13 @@ try {
   r.reelLanguage = st.reels.find(x => x.slug === 'sky-blue')?.language;
   r.makeBadLanguage = (await fetch(url + '/api/make', { method: 'POST', headers: { 'X-Reelkit': '1' }, body: JSON.stringify({ idea: 'x', language: 'klingon' }) })).status;
   r.translateNoAgent = (await fetch(url + '/api/reels/sky-blue/translate', { method: 'POST', headers: { 'X-Reelkit': '1' }, body: JSON.stringify({ to: 'es' }) })).status;
+  r.highlightsList = Array.isArray(st.highlights);
+  r.hlNoHeader = (await fetch(url + '/api/highlights?name=a.mp4', { method: 'POST', body: new Uint8Array(10) })).status;
+  r.hlNotVideo = (await fetch(url + '/api/highlights?name=notes.txt', { method: 'POST', headers: { 'X-Reelkit': '1' }, body: 'hello' })).status;
+  r.hlBadLanguage = (await fetch(url + '/api/highlights?name=a.mp4&language=klingon', { method: 'POST', headers: { 'X-Reelkit': '1' }, body: new Uint8Array(10) })).status;
+  r.hlBadLength = (await fetch(url + '/api/highlights?name=a.mp4&min=30&max=10', { method: 'POST', headers: { 'X-Reelkit': '1' }, body: new Uint8Array(10) })).status;
+  r.hlMissing = (await fetch(url + '/api/highlights/zz-none')).status;
+  r.hlMakeMissing = (await fetch(url + '/api/highlights/zz-none/make', { method: 'POST', headers: { 'X-Reelkit': '1' }, body: '{"moments":[1]}' })).status;
   // a foreign Host header (DNS rebinding) is refused; fetch won't set Host, so use http directly
   const http = await import('node:http');
   r.badHost = await new Promise(res => http.get(url + '/api/state', { headers: { Host: 'evil.example' } }, x => { x.resume(); res(x.statusCode); }));
