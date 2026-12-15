@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { parseArgs, reelDir, serve, reelURL, checkStyle } from './lib.mjs';
+import { ensureUpscaled } from './upscale.mjs';
 import { ensureDepthMaps } from './depth.mjs';
 import { ensureCutouts } from './cutout.mjs';
 import { ensureFaceTracks } from './faces.mjs';
@@ -11,6 +12,7 @@ import { ensureTalkClips } from './footage.mjs';
 
 const args = parseArgs();
 const dir = reelDir(args._[0]);
+await ensureUpscaled(dir);
 await ensureDepthMaps(dir);
 await ensureCutouts(dir);
 await ensureTalkClips(dir);

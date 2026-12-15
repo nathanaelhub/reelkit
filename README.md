@@ -42,6 +42,7 @@ agent:   tightens scene 1, re-voices only that scene, lowers the bed, re-checks,
 | Picture | [Chromium](https://www.chromium.org) via [Playwright](https://playwright.dev) | BSD / Apache-2.0 | every scene is a web page, rendered frame by frame |
 | Motion | `engine/kit.js` (this repo) | MIT | spring physics, word-synced entrances, counters, drawn SVG |
 | Cut-outs | [BiRefNet lite](https://github.com/ZhengPeng7/BiRefNet) | MIT | finds a photo's subject, so words can sit behind it |
+| Upscaling | [Swin2SR](https://github.com/mv-lab/swin2sr) (real-world ×4) | Apache-2.0 | makes small photos sharp before they fill the frame |
 | Photos in 3D | [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) | Apache-2.0 | per-pixel depth, so a still photo gets a real camera move |
 | Transitions | [gl-transitions](https://github.com/gl-transitions/gl-transitions) | MIT / BSD | 214 GPU shader transitions between scenes |
 | Music & sound | [Tone.js](https://tonejs.github.io) | MIT | an original score and sound effects, written in code, timed to the words |
@@ -128,6 +129,10 @@ Then give notes like you would to a human editor: *"the hook is weak"*, *"scene 
 <div class="abs display">MOON</div>
 <img class="abs" data-cutout="assets/aldrin.jpg" style="…">
 ```
+
+**Small photos stay sharp.** A photo the frame would blow up by more than a quarter gets a sharper copy first ([Swin2SR](https://github.com/mv-lab/swin2sr), Apache-2.0, run locally), which also cleans up JPEG blockiness. reelkit uses the copy in place of the photo; your file and `reel.html` stay as they are. It takes a few seconds to a minute or two per photo, once. Turn it off with `"upscale": false` in `script.json`.
+
+<img src="docs/upscale.webp" width="560" alt="The same frame from a 400-pixel-wide photo: blocky on the left, sharp with upscaling on the right">
 
 **214 shader transitions.** Ink bleeding through paper, film burns, whip pans, page curls, glitches. Render captures the two scenes separately, blends them on the GPU and lays the captions back on top, so they never smear.
 ```html
@@ -228,6 +233,7 @@ npm run new -- my-reel "Title"      # scaffold reels/my-reel/
 npm run voice -- my-reel            # voiceover + timeline.json
 npm run score -- my-reel            # score.js → score.wav (render does this for you)
 npm run cutout -- my-reel            # subject cut-outs for data-cutout photos (check/render do this for you)
+npm run upscale -- my-reel          # sharper copies of small photos (check/render do this for you)
 npm run depth -- my-reel            # depth maps for data-depth photos (check/render do this for you)
 npm run footage -- my-reel talk.mp4 # shots, words and a contact sheet of a video (--talk: scenes from its speech)
 npm run highlights -- stream.mp4    # the best moments of a long recording; make <name> 1 3 turns picks into reels
@@ -278,7 +284,7 @@ Read their `reel.html` and `score.js` to see everything the kit can do.
 - [x] Series: several reels from one source, in one look and voice
 - [x] Other languages: Spanish, French, Italian and Portuguese, and a translated version of any reel
 - [x] Highlights: the best moments of a long recording, proposed with reasons, each made into a reel, from the terminal, an AI app or the studio
-- [ ] Light upscaling for small photos (Swin2SR): see [open tools worth knowing](docs/open-tools.md)
+- [x] Small photos upscaled before they fill the frame (Swin2SR)
 - [x] An MCP server: make reels from Claude Desktop, Cursor and other AI apps
 - [x] A video player inside the chat (MCP Apps)
 - [x] A one-click Claude Desktop extension (.mcpb), for Apple-silicon Macs and Windows
@@ -294,7 +300,7 @@ We surveyed the open tools that could join reelkit and the projects closest to i
 
 - **Big cousins:** [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo) (topic → stock-footage montage, cloud LLM and TTS keys) and [HyperFrames](https://github.com/heygen-com/hyperframes) (HTML → video renderer for agents). reelkit is the whole pipeline, local, with your own photos and footage.
 - **Same audience:** [claude-code-video-toolkit](https://github.com/digitalsamba/claude-code-video-toolkit) drives Remotion and cloud GPUs; reelkit has no Remotion (its licence isn't open source for companies over three people) and no cloud calls by default.
-- **Next tools, commercial-safe weights:** [Chatterbox](https://github.com/resemble-ai/chatterbox) (voice cloning, MIT), [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (cut-outs, MIT), Swin2SR (upscaling, Apache-2.0, runs in Node), [SAM 2.1](https://github.com/facebookresearch/sam2) (masks, Apache-2.0), and as heavier optional add-ons [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (songs, MIT) and [Wan 2.2](https://github.com/Wan-Video/Wan2.2) (image → motion, Apache-2.0).
+- **Next tools, commercial-safe weights:** [Chatterbox](https://github.com/resemble-ai/chatterbox) (voice cloning, MIT), [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (cut-outs, MIT), [SAM 2.1](https://github.com/facebookresearch/sam2) (masks, Apache-2.0), and as heavier optional add-ons [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (songs, MIT) and [Wan 2.2](https://github.com/Wan-Video/Wan2.2) (image → motion, Apache-2.0).
 - **Licence traps we avoid by default:** F5-TTS, MusicGen, MMAudio, RMBG-2.0 and FLUX-dev weights are non-commercial; LTX-2, Stable Audio 3 and Remotion are free only under a revenue or headcount cap; HunyuanVideo excludes the EU, UK and South Korea.
 
 ## Dead Internet Theory support

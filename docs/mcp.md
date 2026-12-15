@@ -69,7 +69,7 @@ Each tool tells the app what kind it is, so the app can decide what to ask you a
 | `add_asset` | A picture or sound from a link or from your computer, e.g. `~/Desktop/beach.jpg`. Name it `music` to use your own track. |
 | `add_footage` | A video: a talk becomes one scene per sentence; b-roll gets a shot list. |
 | `find_highlights`, `make_highlights` | The best moments of a long recording on your computer (a stream, podcast or lecture), each with the reasons it ranked and a contact sheet; then the ones you pick become reels. |
-| `run` | One step: `voice`, `check`, `draft`, `render`, `score`, `ship`, `depth`, `cutout` or `clip`. |
+| `run` | One step: `voice`, `check`, `draft`, `render`, `score`, `ship`, `depth`, `cutout`, `upscale` or `clip`. |
 | `wait`, `stop` | Long steps (voice, render, the first download of a model) run as jobs. `wait` checks on a job and returns its result when it's done. |
 | `translate` | A copy of a reel in Spanish, French, Italian or Portuguese, for the model to translate. |
 | `new_series`, `series_status` | Several reels from one article or set of notes. |
