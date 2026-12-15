@@ -132,6 +132,25 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.wasm': 'application/wasm' };
 // `handler(req, res, pathname)` (optional) answers first and returns true if it handled the request (the studio's API).
 // Dotfiles and dot-folders (.env, .git, .voice-cache) are never served.
+// upscale.mjs writes a sharper copy of a small photo next to it (photo.jpg → photo.up.jpg); serve sends the copy in
+// its place, and depth maps and cut-outs are made from it
+const PHOTO = /\.(jpe?g|png|webp)$/i;
+const DERIVED = /\.(up\.jpg|depth\.png|depth\.raw\.png|cutout\.png)$/i;
+
+// the copy that stands in for a photo; null for files that are copies themselves
+export function upscaledOf(file) {
+  if (!PHOTO.test(file) || DERIVED.test(file)) return null;
+  return file.replace(PHOTO, '.up.jpg');
+}
+
+// the copy when it is there and at least as new as the photo, else the photo (what serve sends, and what depth maps
+// and cut-outs are made from)
+export function freshSource(file) {
+  const up = upscaledOf(file);
+  if (up && fs.existsSync(up) && fs.existsSync(file) && fs.statSync(up).mtimeMs >= fs.statSync(file).mtimeMs) return up;
+  return file;
+}
+
 export function serve(port = 0, handler = null) {
   return new Promise((resolve, reject) => {
     const srv = http.createServer(async (req, res) => {
@@ -140,8 +159,9 @@ export function serve(port = 0, handler = null) {
       if (handler) { try { if (await handler(req, res, u)) return; } catch (e) { if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e.message })); return; } }
       // /reels/, /out/, … come from your folder; the engine, styles and fonts from the code folder
       const base = DATA_TOPS.includes(u.split('/').filter(Boolean)[0]) ? HOME_DIR : ROOT;
-      const f = path.normalize(path.join(base, u)), inside = path.relative(base, f);
+      let f = path.normalize(path.join(base, u)); const inside = path.relative(base, f);
       if (!inside || inside.startsWith('..') || path.isAbsolute(inside) || inside.split(path.sep).some(seg => seg.startsWith('.')) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
+      f = freshSource(f); // a sharper copy of a small photo, when upscale.mjs made one
       const stat = fs.statSync(f);
       const type = TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream';
       const range = req.headers.range;

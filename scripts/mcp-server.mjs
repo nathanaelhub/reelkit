@@ -197,7 +197,7 @@ const PREAMBLE = `# Making reels with reelkit's tools
 You are working through reelkit's MCP tools, not a terminal. The guide below was written for coding agents, so read it with these swaps:
 - Paths are relative to the person's reelkit folder (${HOME_DIR}), where reels are saved. Write files with write_file / edit_file (reels/<slug>/script.json, reel.html, score.js); read them with read_file.
 - \`npm run doctor\` → setup (setup with fix: true installs what's missing). \`npm run new\` → new_reel. \`npm run styles\`, \`npm run my-voice -- list\` and the voice lists → options.
-- \`npm run voice / check / render / score / ship / depth / cutout / clip -- <slug>\` → run with that step (options: style, from, to, cover). Long steps return a job: call wait with it until it's done.
+- \`npm run voice / check / render / score / ship / depth / cutout / upscale / clip -- <slug>\` → run with that step (options: style, from, to, cover). Long steps return a job: call wait with it until it's done.
 - "Open every contact sheet with the Read tool" → run check returns the sheets as pictures. Look at every one, fix, check again.
 - After a render, run render returns a strip of frames; show with at: [seconds…] gives single frames from the video; show without at shows the video to the person (in apps that can, it plays right in the chat; otherwise it opens in the video player).
 - \`npm run footage\` → add_footage (its shot sheet comes back as a picture). Images, sound and the user's own music (name it music.mp3) → add_asset, from a link or a file on this computer. \`npm run translate\` → translate. \`npm run series -- new / status\` → new_series / series_status. \`npm run highlights\` → find_highlights, then make_highlights with the moments the person picks.
@@ -237,13 +237,13 @@ function guideText(topic = 'make-reel') {
 }
 
 // ---------- steps (jobs) ----------
-const STEPS = ['voice', 'check', 'draft', 'render', 'score', 'ship', 'depth', 'cutout', 'clip'];
+const STEPS = ['voice', 'check', 'draft', 'render', 'score', 'ship', 'depth', 'cutout', 'upscale', 'clip'];
 function stepCommand(slug, step, o = {}) {
   const style = o.style ? (() => { if (!listStyles().some(s => s.name === o.style)) throw new Error(`no style pack "${o.style}"`); return ['--style', o.style]; })() : [];
   const range = [...(o.from != null ? ['--from', String(+o.from)] : []), ...(o.to != null ? ['--to', String(+o.to)] : [])];
   if (range.some(x => x === 'NaN')) throw new Error('from and to are seconds, like 10 and 18');
   switch (step) {
-    case 'voice': case 'score': case 'depth': case 'cutout': return node(`${step}.mjs`, [slug]);
+    case 'voice': case 'score': case 'depth': case 'cutout': case 'upscale': return node(`${step}.mjs`, [slug]);
     case 'check': return node('check.mjs', [slug, ...style]);
     case 'draft': return node('render.mjs', [slug, '--draft', ...style, ...range]);
     case 'render': return node('render.mjs', [slug, ...style, ...range]);
@@ -521,7 +521,7 @@ reg('make_highlights', 'Make reels from highlights', 'Turn the moments the perso
   return follow(begin(`make highlights ${seriesName(name)}`, cmd, a, { kind: 'make-highlights' }), FIRST_WAIT, extra);
 });
 
-reg('run', 'Run a step', `Run one of reelkit's steps on a reel: ${STEPS.join(', ')}. voice makes the narration and word timings; check lints and returns contact sheets to look at; draft/render make the MP4; score renders score.js alone; ship makes the cover, captions and draft post (needs a full render); depth/cutout prepare photos; clip trims footage. Waits up to 20 s, then returns a job to wait on.`, {
+reg('run', 'Run a step', `Run one of reelkit's steps on a reel: ${STEPS.join(', ')}. voice makes the narration and word timings; check lints and returns contact sheets to look at; draft/render make the MP4; score renders score.js alone; ship makes the cover, captions and draft post (needs a full render); depth/cutout/upscale prepare photos (render runs them for you); clip trims footage. Waits up to 20 s, then returns a job to wait on.`, {
   reel: z.string(), step: z.enum(STEPS),
   opts: z.object({
     style: z.string().optional().describe('check/draft/render in another style pack'),

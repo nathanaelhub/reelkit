@@ -9,6 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { parseArgs, reelDir, openReel, OUT, ROOT, readJSON, checkStyle, shown } from './lib.mjs';
 import { tasteDir } from './ref.mjs';
+import { ensureUpscaled } from './upscale.mjs';
 import { ensureDepthMaps } from './depth.mjs';
 import { ensureCutouts } from './cutout.mjs';
 import { ensureFaceTracks } from './faces.mjs';
@@ -27,6 +28,7 @@ checkStyle(tl.style);
 const script = readJSON(path.join(dir, 'script.json'));
 const stale = (script.scenes || []).some(s => { const t = tl.scenes.find(x => x.id === s.id); return !t || t.say !== s.say; }) || script.scenes.length !== tl.scenes.length;
 
+await ensureUpscaled(dir);
 await ensureDepthMaps(dir);
 await ensureCutouts(dir);
 await ensureTalkClips(dir);

@@ -614,6 +614,33 @@ const cases = [
     const fig = alpha(316, 250), corner = alpha(20, 20), ground = alpha(560, 440);
     return { ok: fig > 200 && corner < 40 && ground < 40, detail: `alpha: figure ${fig} (want > 200), sky corner ${corner}, ground ${ground} (want < 40)\n${r.out}` };
   }],
+  ['upscale: a small photo gets a sharper copy that serve sends in its place; big photos and transparent graphics are left alone', () => {
+    const fx = path.resolve('tests/fixtures/upscale'), as = path.join(fx, 'assets'), rel = 'tests/fixtures/upscale/assets/';
+    fs.rmSync(as, { recursive: true, force: true }); fs.mkdirSync(as, { recursive: true }); fs.rmSync(path.join(fx, 'script.json'), { force: true });
+    const mk = (src, out) => spawnSync(ffmpegPath(), ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', src, '-frames:v', '1', path.join(as, out)]);
+    mk('testsrc2=s=120x200', 'small.jpg'); mk('testsrc2=s=1080x1920', 'big.jpg'); mk('color=red@0.5:s=60x60,format=rgba', 'logo.png');
+    const dims = f => spawnSync(ffprobePath(), ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout.trim();
+    const problems = [];
+    let r = node('scripts/upscale.mjs', [fx]);
+    if (r.status !== 0) return { ok: false, detail: r.out };
+    const up = path.join(as, 'small.up.jpg');
+    if (!fs.existsSync(up)) problems.push('no small.up.jpg');
+    else if (dims(up) !== '480,800') problems.push(`small.up.jpg is ${dims(up)}, want 480,800 (4× of 120×200)`);
+    for (const f of ['big.up.jpg', 'logo.up.jpg']) if (fs.existsSync(path.join(as, f))) problems.push(`${f} should not exist`);
+    const served = () => JSON.parse(spawnSync(process.execPath, ['tests/upscale-serve.mjs', rel + 'small.jpg', rel + 'big.jpg'], { encoding: 'utf8' }).stdout || '{}');
+    let s = served();
+    if (s[rel + 'small.jpg']?.bytes !== fs.statSync(up).size) problems.push(`serve sent ${s[rel + 'small.jpg']?.bytes} bytes for small.jpg, want the copy's ${fs.statSync(up).size}`);
+    if (s[rel + 'big.jpg']?.bytes !== fs.statSync(path.join(as, 'big.jpg')).size) problems.push('serve changed big.jpg');
+    // a newer photo: its copy is stale, so the original is served until upscale runs again
+    const later = new Date(Date.now() + 5000); fs.utimesSync(path.join(as, 'small.jpg'), later, later);
+    s = served();
+    if (s[rel + 'small.jpg']?.bytes !== fs.statSync(path.join(as, 'small.jpg')).size) problems.push('a stale copy was served');
+    fs.writeFileSync(path.join(fx, 'script.json'), JSON.stringify({ upscale: false }));
+    r = node('scripts/upscale.mjs', [fx]);
+    fs.rmSync(path.join(fx, 'script.json'), { force: true });
+    if (r.status !== 0 || fs.existsSync(up)) problems.push('"upscale": false did not remove the copy');
+    return { ok: !problems.length, detail: problems.join('\n') + '\n' + r.out };
+  }],
   ['gl transitions: render blends the two scenes mid-way, and check rejects unknown names with a suggestion', () => {
     const fx = path.resolve('tests/fixtures/gl');
     const v = node('scripts/voice.mjs', [fx]); if (v.status !== 0) return { ok: false, detail: v.out };
