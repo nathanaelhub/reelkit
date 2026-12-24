@@ -64,6 +64,8 @@ This makes `voice.mp3` and `timeline.json` (scene start/end + every word's times
 
 Making several reels at once, picking a voice for a client, or fixing a name the voice says wrong: read `.claude/skills/make-reel/guides/voices.md` before voicing (one narrator per reel in a set, auditioned by ear, names tested per voice, and the licence checked before anything is published).
 
+**Music and labels only (no narrator).** This is a finished reel, not a draft: set `"voice": { "provider": "none" }` and `"captions": false` in `script.json`, give every scene a `"min"` (its length in seconds; without a voice nothing else sets it), and keep a `bed` in the score. Word cues (`@word`) are only estimates with no voice, so time beats in seconds, or with `t` inside a `Reel.on` hook.
+
 ## 3b · Score it
 
 `reels/<slug>/score.js` is the music and sound design, written in code (`npm run new` scaffolds one; `engine/score-kit.js` documents the kit). Render runs it automatically.

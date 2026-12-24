@@ -108,6 +108,26 @@ Reel.every(({ T }) => { /* runs on every frame, T = reel time */ });
 
 `<canvas data-fit>` is sized to its CSS box; draw into it from a hook. No `Math.random()` without a seed (use `Reel.noise(x)`), no `Date.now()`, no `setTimeout`.
 
+A canvas scene, worked small. Draw into a low-resolution buffer and scale it up with smoothing off, so a pixel look stays crisp and each frame stays cheap:
+
+```html
+<!-- in the scene -->
+<canvas class="abs" data-fit id="sky" style="left:0;top:0;width:1080px;height:1920px"></canvas>
+
+<!-- in the reel's script block, after engine/kit.js, beside the other hooks -->
+<script>
+const buf = Object.assign(document.createElement('canvas'), { width: 135, height: 240 });
+Reel.on('sky', ({ $, t }) => {
+  const b = buf.getContext('2d'), out = $('#sky'), o = out.getContext('2d');
+  b.fillStyle = '#123'; b.fillRect(0, 0, 135, 240);
+  b.fillStyle = '#fd6'; b.fillRect(60, 200 - Reel.spring(t, 120, 14, 1) * 120, 15, 15);  // depends on t only
+  o.imageSmoothingEnabled = false; o.drawImage(buf, 0, 0, out.width, out.height);
+});
+</script>
+```
+
+For a scene drawn this way, `npm run check` still prints "nothing animates in this scene" and "dead air", because that lint reads data attributes. When the scene's measured `motion:` line says ok, both warnings are expected; change the scene only if `motion:` says frozen (issue #95 tracks fixing the lint).
+
 ## Video clips
 
 Real footage plays inside a scene, frame-accurate in renders:
