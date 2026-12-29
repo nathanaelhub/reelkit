@@ -1,0 +1,2 @@
+{ "title": "canvas fixture", "voice": { "provider": "none" },
+  "scenes": [ { "id": "sky", "say": "A sky drawn by a hook, moving the whole time.", "min": 5 } ] }

@@ -60,6 +60,15 @@ for (const sc of sceneList) {
   if (longest >= 2.5) issues.push({ level: 'warn', scene: sc.id, msg: `frozen for ${longest.toFixed(1)}s (from ${(longestAt - sc.start).toFixed(1)}s). Add a word-synced beat or data-loop.` });
 }
 
+// the attribute lint only sees data-anim and clips; a scene drawn from a Reel.on hook (canvas, charts) moves
+// without them. Where the measured frames say the scene moves, its frozen and dead-air warnings become notes.
+for (const i of issues) {
+  const m = motion.find(x => x.id === i.scene);
+  if (i.level === 'warn' && m && m.longest < 1 && /^(nothing animates|dead air)/.test(i.msg)) {
+    i.level = 'note'; i.msg += ' (measured motion is ok: drawn by a hook, so ignore this if that is intended)';
+  }
+}
+
 // taste: compare pacing with the reference videos (script.json "taste", or --taste <name|path>)
 const tasteName = args.taste || script.taste;
 let taste = null;
@@ -111,8 +120,8 @@ await close();
 // report
 const errs = issues.filter(i => i.level === 'error'), warns = issues.filter(i => i.level === 'warn');
 console.log(`\n▸ check ${name}  (${tl.duration.toFixed(1)}s, ${sceneList.length} scenes, voice: ${tl.voice})`);
-for (const i of issues) console.log(`  ${i.level === 'error' ? '✗' : '⚠'} [${i.scene}] ${i.el ? i.el + ': ' : ''}${i.msg}`);
-if (!issues.length) console.log('  ✓ no layout or motion problems found');
+for (const i of issues) console.log(`  ${i.level === 'error' ? '✗' : i.level === 'note' ? '·' : '⚠'} [${i.scene}] ${i.el ? i.el + ': ' : ''}${i.msg}`);
+if (!errs.length && !warns.length) console.log('  ✓ no layout or motion problems found');
 console.log(`\n  motion: ${motion.map(m => `${m.id} ${m.longest < 1 ? 'ok' : 'still ' + m.longest.toFixed(1) + 's'}`).join(' · ')}`);
 console.log(`\n  contact sheets (look at these):\n${sheets.map(s => '    ' + shown(s)).join('\n')}`);
 if (taste) console.log(`\n  taste "${taste.name}": references show something new every ${taste.T.pace ?? taste.T.avgShot}s (still ${Math.round((taste.T.stillShare ?? 0) * 100)}% of the time); this reel changes scene every ${taste.perScene.toFixed(1)}s.\n  Read ${shown(taste.md) || taste.md} and compare the sheets above with:\n${taste.sheets.map(s => '    ' + (shown(s).startsWith('..') ? s : shown(s))).join('\n')}`);
