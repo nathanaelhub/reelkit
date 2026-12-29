@@ -10,7 +10,8 @@ setup, and you don't pay for a second agent.
 ### Claude Desktop: the one-click extension
 
 1. Download the extension for your computer from the [latest release](https://github.com/nathanaelhub/reelkit/releases/latest):
-   `reelkit-<version>-mac-arm64.mcpb` (Apple-silicon Mac) or `reelkit-<version>-windows-x64.mcpb`.
+   `reelkit-<version>-mac-arm64.mcpb` (Apple-silicon Mac), `reelkit-<version>-mac-x64.mcpb` (Intel Mac) or
+   `reelkit-<version>-windows-x64.mcpb`.
 2. Double-click it (or drag it into Claude → Settings → Extensions). Claude shows what it does and asks for a
    **Reels folder**: where your reels, renders and voices are saved. `Documents/reelkit` is the default.
 3. Ask for a reel. The first one takes a few minutes longer: the model runs `setup`, which downloads a headless browser
