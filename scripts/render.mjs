@@ -183,13 +183,18 @@ run(ff, a);
 const target = tl.loudness ?? -14;
 if ((ai || filter) && to - from >= 3) {
   const meas = spawnSync(ff, ['-nostdin', '-hide_banner', '-nostats', '-i', outFile, '-vn', '-af', `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, '-f', 'null', '-'], { encoding: 'utf8', timeout: TOOL_TIMEOUT, killSignal: 'SIGKILL' }).stderr;
-  const j = JSON.parse(meas.slice(meas.lastIndexOf('{'), meas.lastIndexOf('}') + 1));
-  const norm = path.join(tmp, 'norm.mp4');
-  run(ff, ['-y', '-loglevel', 'error', '-i', outFile, '-c:v', 'copy', '-af',
-    `loudnorm=I=${target}:TP=-1.5:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,aresample=48000`,
-    ...AAC, '-b:a', '192k', '-movflags', '+faststart', norm]);
-  fs.copyFileSync(norm, outFile);
-  console.log(`  loudness ${(+j.input_i).toFixed(1)} → ${target} LUFS`);
+  let j = null; try { j = JSON.parse(meas.slice(meas.lastIndexOf('{'), meas.lastIndexOf('}') + 1)); } catch {}
+  if (!j) console.log(`  loudness pass skipped: could not read the measurement (${(meas || '').trim().split('\n').pop() || 'no output'})`);
+  // a silent mix (provider none, a silent bed) measures -inf: loudnorm cannot normalise it, so say so and keep the file
+  else if (!Number.isFinite(+j.input_i) || +j.input_i < -70) console.log(`  loudness pass skipped: the mix is silent (${j.input_i} LUFS)`);
+  else {
+    const norm = path.join(tmp, 'norm.mp4');
+    run(ff, ['-y', '-loglevel', 'error', '-i', outFile, '-c:v', 'copy', '-af',
+      `loudnorm=I=${target}:TP=-1.5:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,aresample=48000`,
+      ...AAC, '-b:a', '192k', '-movflags', '+faststart', norm]);
+    fs.copyFileSync(norm, outFile);
+    console.log(`  loudness ${(+j.input_i).toFixed(1)} → ${target} LUFS`);
+  }
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`✓ ${path.relative(process.cwd(), outFile) || outFile}`);

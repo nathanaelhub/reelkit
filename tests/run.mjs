@@ -752,6 +752,22 @@ const cases = [
     exit: 0, expect: ['slower than the', 'they show something new every 0.8s', 'taste "'],
   })],
 
+  ['canvas scene: measured motion overrides the attribute lint, and a silent mix skips the loudness pass (#95)', () => {
+    const fx = path.resolve('tests/fixtures/canvas'), problems = [];
+    const v = node('scripts/voice.mjs', [fx]); if (v.status !== 0) return { ok: false, detail: v.out };
+    // the scene animates only from a Reel.on hook: no "frozen" or "dead air" warning, a note instead
+    const c = expectRun(node('scripts/check.mjs', [fx]), { exit: 0, expect: ['motion: sky ok', 'measured motion is ok', '0 warnings'], forbid: [/⚠ \[sky\] nothing animates/, /⚠ \[sky\] dead air/] });
+    if (!c.ok) problems.push('check:\n' + c.detail);
+    // a silent music bed: the mix is built, but loudnorm measures -inf and has nothing to normalise
+    spawnSync(ffmpegPath(), ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '6', path.join(fx, 'music.wav')]);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reelkit-test-')), out = path.join(tmp, 'c.mp4');
+    const r = spawnSync(process.execPath, ['scripts/render.mjs', fx, '--draft', '--out', out], { encoding: 'utf8', timeout: 8 * 60e3, killSignal: 'SIGKILL' });
+    const ro = (r.stdout || '') + (r.stderr || '');
+    if (r.status !== 0 || !fs.existsSync(out)) problems.push(`render exit ${r.status}:\n${ro}`);
+    else if (!/loudness pass skipped: the mix is silent/.test(ro)) problems.push('render did not say why the loudness pass was skipped:\n' + ro);
+    fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(path.join(fx, 'music.wav'), { force: true });
+    return { ok: !problems.length, detail: problems.join('\n  ') };
+  }],
   ['ref: measures cuts, colours and loudness, and keeps hand-written notes', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reelkit-test-'));
     const vid = path.join(tmp, 'three-shots.mp4'), taste = path.join(tmp, 'taste');

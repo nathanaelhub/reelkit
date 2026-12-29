@@ -56,3 +56,6 @@ dist/
 /mcp-publisher
 tests/fixtures/highlights/
 highlights/
+tests/fixtures/canvas/timeline.json
+tests/fixtures/canvas/music.wav
+tests/fixtures/canvas/.voice-cache/
