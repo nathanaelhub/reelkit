@@ -768,6 +768,18 @@ const cases = [
     fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(path.join(fx, 'music.wav'), { force: true });
     return { ok: !problems.length, detail: problems.join('\n  ') };
   }],
+  ['skipped word: a voiced word with a near-zero length in the timings is flagged by check', () => {
+    const fx = path.resolve('tests/fixtures/canvas'), tp = path.join(fx, 'timeline.json');
+    const v = node('scripts/voice.mjs', [fx]); if (v.status !== 0) return { ok: false, detail: v.out };
+    const tl = JSON.parse(fs.readFileSync(tp, 'utf8'));
+    const clean = expectRun(node('scripts/check.mjs', [fx]), { exit: 0, forbid: [/the voice probably skipped it/] });
+    // as if a hosted voice had dropped "drawn" (5 letters) and left 35 ms for it
+    tl.voice = 'elevenlabs'; const w = tl.scenes[0].words.find(x => x.w === 'drawn'); w.end = w.start + 0.035;
+    fs.writeFileSync(tp, JSON.stringify(tl));
+    const hit = expectRun(node('scripts/check.mjs', [fx]), { exit: 0, expect: ['"drawn" lasts 0.035s: the voice probably skipped it'] });
+    node('scripts/voice.mjs', [fx]);
+    return { ok: clean.ok && hit.ok, detail: (clean.ok ? '' : 'estimated timings were flagged:\n' + clean.detail) + (hit.ok ? '' : hit.detail) };
+  }],
   ['ref: measures cuts, colours and loudness, and keeps hand-written notes', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reelkit-test-'));
     const vid = path.join(tmp, 'three-shots.mp4'), taste = path.join(tmp, 'taste');

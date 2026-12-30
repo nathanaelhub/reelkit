@@ -41,6 +41,13 @@ for (const m of fs.readFileSync(path.join(dir, 'reel.html'), 'utf8').matchAll(/d
     issues.push({ level: 'error', scene: '*', msg: `unknown transition "gl:${m[1]}"${suggest(m[1]).length ? `. Close: ${suggest(m[1]).map(x => 'gl:' + x).join(', ')}` : ''}. All 214: node_modules/gl-transitions/README.md` });
 if (stale) issues.unshift({ level: 'error', scene: '*', msg: 'script.json changed since the last voice run. Run npm run voice first.' });
 errors.forEach(e => issues.unshift({ level: 'error', scene: '*', msg: 'page error: ' + e }));
+// a word the voice skipped: hosted models drop words they cannot say (a phoneme tag they don't read) and leave
+// silence, but the timings still list the word, with a near-zero length. Estimated timings (no voice) can't show it.
+if (tl.voice !== 'none') for (const sc of tl.scenes) for (const w of sc.words || []) {
+  const letters = (w.w.match(/\p{L}/gu) || []).length, d = w.end - w.start;
+  if ((letters >= 4 && d < 0.05) || (letters >= 2 && d < 0.03)) // 1 of 825 voiced words in reels/ trips this; the skip found by ear was 0.035s
+    issues.push({ level: 'warn', scene: sc.id, msg: `"${w.w}" lasts ${d.toFixed(3)}s: the voice probably skipped it. Listen to that moment; if it is silent, respell the word in "pronounce" (a model that doesn't read phonemes drops them) and re-voice.` });
+}
 
 // motion check: hash frames (without captions) through each scene
 await page.evaluate(() => window.__reel.setCaptions(false));
