@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { ROOT, readJSON, writeJSON, parseArgs } from './lib.mjs';
 import { DESCRIPTION } from './listing.mjs';
+import { isIntelMac, useIntelOrt } from './intel-mac.mjs';
 
 const args = parseArgs();
 const pkg = readJSON(path.join(ROOT, 'package.json'));
@@ -42,6 +43,9 @@ fs.copyFileSync(path.join(ROOT, 'packaging', 'mcpb', 'icon.png'), path.join(STAG
 // ---------- 2. production packages ----------
 step('npm ci --omit=dev');
 sh('npm', ['ci', '--omit=dev', '--no-audit', '--no-fund'], { cwd: STAGE, env: { ...process.env, PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' } });
+
+// the newer onnxruntime-node has no Intel Mac build (intel-mac.mjs)
+if (isIntelMac()) useIntelOrt(STAGE);
 
 // ---------- 3. drop other systems' binaries ----------
 step('removing other systems\' binaries');
