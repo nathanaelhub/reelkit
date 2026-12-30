@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, parseArgs, which, MODELS, HOME_DIR } from './lib.mjs';
+import { isIntelMac, intelOrtOK, useIntelOrt, INTEL_ORT } from './intel-mac.mjs';
 
 const args = parseArgs();
 const fix = !!args.fix;
@@ -85,6 +86,11 @@ else {
 }
 if (fs.existsSync(path.join(MODELS, 'transformers/onnx-community/chatterbox-ONNX/onnx/language_model_q4.onnx_data'))) ok('Chatterbox (cloning)', 'downloaded; clone your own voice from a sample in voices/');
 else meh('Chatterbox (cloning)', 'optional: clones a voice from a 10-30 s sample; downloads on first use (~1.5 GB). See voices/README.md');
+// Intel Macs need an older onnxruntime-node for the models (intel-mac.mjs)
+if (isIntelMac() && !intelOrtOK(ROOT)) {
+  if (fix && !BUNDLE) { try { useIntelOrt(ROOT); } catch (e) { console.log(`  ${e.message}`); } }
+  if (!intelOrtOK(ROOT)) bad('Models on an Intel Mac', `onnxruntime-node has no Intel Mac build, so word timing, depth maps, cut-outs and upscaling can't run`, `npm run doctor -- --fix puts in ${INTEL_ORT}, the newest one with an Intel Mac build`);
+}
 let whisper = false; try { await import('@huggingface/transformers'); whisper = true; } catch {}
 whisper ? ok('Word timing (Whisper)', 'local; aligns captions for every voice (model downloads on first use)') : meh('Word timing (Whisper)', 'not installed: npm install; timings will be estimated');
 

@@ -1,5 +1,6 @@
 name: release
-# Attaches the Claude Desktop extensions (.mcpb, built and tested by scripts/pack-mcpb.mjs) to each published release.
+# Attaches the Claude Desktop extensions (.mcpb, built and tested by scripts/pack-mcpb.mjs) to each published release:
+# Apple-silicon Mac, Intel Mac (macos-15-intel, an x64 runner) and Windows.
 on:
   release:
     types: [published]
@@ -15,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:

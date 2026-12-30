@@ -26,7 +26,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="$(node -p "require('./package.json').version")"
-          mkdir -p dist/fake && echo x > "dist/fake/reelkit-$v-mac-arm64.mcpb" && echo y > "dist/fake/reelkit-$v-windows-x64.mcpb"
+          mkdir -p dist/fake && echo x > "dist/fake/reelkit-$v-mac-arm64.mcpb" && echo z > "dist/fake/reelkit-$v-mac-x64.mcpb" && echo y > "dist/fake/reelkit-$v-windows-x64.mcpb"
           node scripts/registry-json.mjs "v$v" dist/fake --out dist/server.json
           packaging/registry/get-mcp-publisher.sh
           ./mcp-publisher validate dist/server.json
@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
