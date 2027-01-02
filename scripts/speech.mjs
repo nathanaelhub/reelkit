@@ -407,3 +407,14 @@ export async function chatterbox(text, wav, { reference = null, exaggeration = 0
   writeWav(wav, out.data, 24000);
   return said;
 }
+
+// The audio format an ElevenLabs take is asked for (script.json: "voice": { "elevenlabs": { "outputFormat": … } }).
+// With no setting it is 128 kbps MP3, as it always was, so existing reels keep their cached takes. A higher bitrate
+// (mp3_44100_192) needs an ElevenLabs plan that includes it. MP3 only: the take is saved as .mp3 and decoded by ffmpeg,
+// which cannot tell what raw PCM or mu-law is.
+export function elevenOutputFormat(c = {}) {
+  const f = c.outputFormat;
+  if (f === undefined || f === null) return 'mp3_44100_128';
+  if (typeof f !== 'string' || !/^mp3_\d+_\d+$/.test(f)) throw new Error(`elevenlabs.outputFormat must be an MP3 format such as mp3_44100_192 (got ${JSON.stringify(f)})`);
+  return f;
+}
