@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { parseArgs, reelDir, readJSON, writeJSON, ffmpegPath, mediaDuration, run, die, which, ROOT, HOME_DIR } from './lib.mjs';
 import { cutTalk, talkSource, talkClipPath, ensureFootage } from './footage.mjs';
-import { chatterbox as chatterboxSay, CHATTERBOX_DEFAULT_VOICE } from './speech.mjs';
+import { chatterbox as chatterboxSay, CHATTERBOX_DEFAULT_VOICE, elevenOutputFormat } from './speech.mjs';
 import { languageOf, LANGUAGES } from './languages.mjs';
 import { kokoro as kokoroSay, kokoroInstalled, sherpaInstalled, cmuToKokoro, ipaToKokoro, writeExtraLexicon, alignClip, KOKORO_FRONTEND, stopWhisperWorker } from './speech.mjs';
 
@@ -51,7 +51,8 @@ async function elevenlabs(text, wav) {
   const key = process.env.ELEVENLABS_API_KEY; if (!key) die('ELEVENLABS_API_KEY is not set (put it in .env)');
   const c = vcfg.elevenlabs || {};
   const voiceId = c.voiceId || process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb'; // "George", a stock voice
-  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
+  let format; try { format = elevenOutputFormat(c); } catch (e) { die(e.message); }
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=${format}`, {
     method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, model_id: c.model || 'eleven_multilingual_v2', voice_settings: { stability: c.stability ?? 0.45, similarity_boost: c.similarity ?? 0.8, style: c.style ?? 0.3, speed: vcfg.speed ?? 1.05 } }),
   });

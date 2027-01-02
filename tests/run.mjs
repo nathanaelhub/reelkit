@@ -11,7 +11,7 @@ import { sentences, keepRanges, parseCuts } from '../scripts/footage.mjs';
 import { loudness, excitement, splitLong, rank } from '../scripts/highlights.mjs';
 import { buildTrack } from '../scripts/faces.mjs';
 import { captionLines, toSRT, checkVideo } from '../scripts/ship.mjs';
-import { numberToWords, prepareForKokoro, alignTokens, cmuToKokoro, kokoroInstalled, sherpaInstalled, inflect } from '../scripts/speech.mjs';
+import { numberToWords, prepareForKokoro, alignTokens, cmuToKokoro, kokoroInstalled, sherpaInstalled, inflect, elevenOutputFormat } from '../scripts/speech.mjs';
 
 const node = (script, args, env = {}) => {
   // a hung script fails its case (named in the output) instead of stalling the whole run
@@ -49,6 +49,27 @@ const cases = [
       '9:16': 'nine by sixteen', '30,000': 'thirty thousand', '1990s': 'nineteen nineties', '10k': 'ten thousand', 'abc': null };
     const bad = Object.entries(want).filter(([k, v]) => numberToWords(k) !== v).map(([k, v]) => `${k} → ${numberToWords(k)} (want ${v})`);
     return { ok: !bad.length, detail: bad.join('\n  ') };
+  }],
+
+  ['voice: an ElevenLabs take asks for 128 kbps MP3 unless the reel names another MP3 format, and anything else is refused before a request is made', () => {
+    const problems = [];
+    if (elevenOutputFormat({}) !== 'mp3_44100_128') problems.push(`no setting gives ${elevenOutputFormat({})} (existing reels must keep asking for mp3_44100_128)`);
+    if (elevenOutputFormat({ outputFormat: 'mp3_44100_192' }) !== 'mp3_44100_192') problems.push('mp3_44100_192 was not passed through');
+    for (const f of ['pcm_44100', 'ulaw_8000', '192', '', 128]) {
+      try { elevenOutputFormat({ outputFormat: f }); problems.push(`${JSON.stringify(f)} was accepted`); } catch { /* refused, as it should be */ }
+    }
+    // the real script, with a key that is not a key: it has to stop on the setting, never reach the API
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'reelkit-format-')), reel = path.join(home, 'reels', 'format');
+    try {
+      fs.mkdirSync(reel, { recursive: true });
+      fs.writeFileSync(path.join(reel, 'script.json'), JSON.stringify({ title: 'Format', voice: { provider: 'elevenlabs', elevenlabs: { outputFormat: 'pcm_44100' } },
+        scenes: [{ id: 'one', say: 'Hello there.' }] }));
+      const r = node('scripts/voice.mjs', [reel], { REELKIT_HOME: home, ELEVENLABS_API_KEY: 'not-a-real-key' });
+      if (r.status === 0) problems.push('voice accepted outputFormat pcm_44100');
+      if (!r.out.includes('elevenlabs.outputFormat must be an MP3 format')) problems.push(`voice did not name the setting:\n${r.out}`);
+      if (/ElevenLabs \d{3}/.test(r.out)) problems.push(`voice reached the API before refusing:\n${r.out}`);
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+    return { ok: !problems.length, detail: problems.join('\n  ') };
   }],
 
   ['speech: Kokoro front end splits compounds, keeps possessives, spells acronyms, builds inflections, reports unknown words', () => {
